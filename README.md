@@ -20,6 +20,19 @@ This will check that the code runs correctly and is able to identify a known, ex
 python3.9 -m pytest tests -q
 ```
 
+## Release (CI/CD)
+
+The repository includes a release workflow at `.github/workflows/release.yml`.
+
+- Push a tag like `v0.11.0` to run build+validation and publish to PyPI.
+- Or run `workflow_dispatch` and choose `publish_target`:
+  - `testpypi` for dry-run style publication
+  - `pypi` for manual production publication
+
+The release workflow builds wheel/sdist, runs metadata checks (`twine check`),
+installs from built artifacts, and executes a minimal discovery/refinement smoke flow
+before publishing.
+
 ## Usage
 
 There are two modes that TEPID can be run in, single-end or paired-end mode.  
