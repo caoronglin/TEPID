@@ -8,15 +8,20 @@ on:
       - upgrade/**
       - refactor/**
       - modernize/**
+      - phase2*
   pull_request:
 
 jobs:
-  test:
+  test-editable:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.12"]
+        include:
+          - python-version: "3.9"
+            constraints-file: constraints/py39.txt
+          - python-version: "3.12"
+            constraints-file: constraints/py312.txt
 
     steps:
       - name: Checkout
@@ -27,15 +32,16 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install bedtools
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bedtools
+          sudo apt-get install -y bedtools g++
 
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e '.[dev]'
+          python -m pip install -e '.[dev]' -c ${{ matrix.constraints-file }}
+          python -m pip check
 
       - name: Verify syntax
         run: |
@@ -43,4 +49,71 @@ jobs:
 
       - name: Run tests
         run: |
-          python -m pytest tests/tepid_test.py -q
+          python -m pytest tests -q
+
+  test-wheel:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bedtools g++
+
+      - name: Build distribution artifacts
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+          python -m build
+
+      - name: Install wheel artifact
+        run: |
+          python -m pip install dist/*.whl -c constraints/py312.txt
+          python -m pip check
+
+      - name: Smoke test installed wheel
+        run: |
+          python -c "import tepid; print(tepid.__version__)"
+          bash .github/scripts/smoke-discover-refine.sh --check-cli-help
+
+  test-sdist:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bedtools g++
+
+      - name: Build distribution artifacts
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+          python -m build
+
+      - name: Install sdist artifact
+        run: |
+          python -m pip install -r constraints/py312.txt
+          python -m pip install dist/*.tar.gz --no-deps
+          python -m pip check
+
+      - name: Smoke test installed sdist
+        run: |
+          python -c "import tepid; print(tepid.__version__)"
+          bash .github/scripts/smoke-discover-refine.sh --check-cli-help

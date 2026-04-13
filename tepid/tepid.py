@@ -1464,10 +1464,14 @@ def discover_pe(options):
 def remove_temp(options):
     if options.keep is False:
         temp = glob("./*.temp")
-        mytempfiles = [x for x in temp if x.startswith(options.prefix)]
+        mytempfiles = [
+            x for x in temp if os.path.basename(x).startswith(options.prefix)
+        ]
         for i in mytempfiles:
             os.remove(i)
-        os.remove(options.prefix + "disc_sorted.bam")
+        disc_sorted = options.prefix + "disc_sorted.bam"
+        if os.path.exists(disc_sorted):
+            os.remove(disc_sorted)
 
 
 def calc_read_length(bam):
@@ -1482,9 +1486,21 @@ def calc_read_length(bam):
             pass
         else:
             nms.append(i["SN"])
-    for read in bamfile.fetch(nms[0], 1, 10000):
-        lengths.append(read.reference_length)
+    if nms:
+        for read in bamfile.fetch(nms[0], 1, 10000):
+            if read.reference_length is not None:
+                lengths.append(read.reference_length)
     bamfile.close()
+    if not lengths:
+        bamfile = pysam.AlignmentFile(bam, "rb")
+        for read in bamfile.fetch(until_eof=True):
+            if read.reference_length is not None:
+                lengths.append(read.reference_length)
+                if len(lengths) >= 1000:
+                    break
+        bamfile.close()
+    if not lengths:
+        raise ValueError("No aligned reads found in BAM file")
     av_len = int(sum(lengths) / len(lengths))
     return av_len
 
