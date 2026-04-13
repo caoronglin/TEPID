@@ -17,7 +17,7 @@ python3.9 -m pip install -e .[dev]
 This will check that the code runs correctly and is able to identify a known, experimentally verified, TE insertion and TE deletion.
 
 ```
-python3.9 -m pytest
+python3.9 -m pytest tests -q
 ```
 
 ## Usage
@@ -162,19 +162,25 @@ To do this, the `merge_insertions.py` and `merge_deletions.py` scripts included 
 
 ## Required Tools
 
-#### Command-line tools
+#### Core discovery and refinement
+
+These requirements apply to `tepid-discover`, `tepid-refine`, and the bundled regression tests.
+
+* [bedtools](http://bedtools.readthedocs.org/en/latest/) >= v2.25.0  
+
+#### Mapping toolchain
+
+These additional tools are required for `tepid-map` and `tepid-map-se`.
 
 * [bowtie2](http://bowtie-bio.sourceforge.net/bowtie2/index.shtml) >= v2.1.0  
 * [yaha](https://github.com/GregoryFaust/yaha) >= v0.1.82  
 * [samtools](http://www.htslib.org/download/) > v1.3  
 * [samblaster](https://github.com/GregoryFaust/samblaster) >= v0.1.19 (needed for paired-end data only)  
-* [bedtools](http://bedtools.readthedocs.org/en/latest/) >= v2.25.0  
 
 #### Python requirements
 
 * [python](https://www.python.org) >= 3.9  
 * [numpy](http://www.numpy.org/) >= 2.0.2, < 2.1  
-* [pandas](https://pandas.pydata.org/) >= 2.3.3, < 3.0  
 * [pybedtools](http://pythonhosted.org/pybedtools/) >= 0.10.0  
 * [pysam](http://pysam.readthedocs.org/en/latest/) >= 0.22.0  
 * [pytest](https://pytest.org/) >= 8.0 for running the test suite  

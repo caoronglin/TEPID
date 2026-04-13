@@ -8,15 +8,20 @@ on:
       - upgrade/**
       - refactor/**
       - modernize/**
+      - phase2*
   pull_request:
 
 jobs:
-  test:
+  test-editable:
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        python-version: ["3.9", "3.12"]
+        include:
+          - python-version: "3.9"
+            constraints-file: constraints/py39.txt
+          - python-version: "3.12"
+            constraints-file: constraints/py312.txt
 
     steps:
       - name: Checkout
@@ -27,15 +32,16 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
 
-      - name: Install bedtools
+      - name: Install system dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y bedtools
+          sudo apt-get install -y bedtools g++
 
       - name: Install package and test dependencies
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e '.[dev]'
+          python -m pip install -e '.[dev]' -c ${{ matrix.constraints-file }}
+          python -m pip check
 
       - name: Verify syntax
         run: |
@@ -43,4 +49,139 @@ jobs:
 
       - name: Run tests
         run: |
-          python -m pytest tests/tepid_test.py -q
+          python -m pytest tests -q
+
+  test-wheel:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bedtools g++
+
+      - name: Build distribution artifacts
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+          python -m build
+
+      - name: Install wheel artifact
+        run: |
+          python -m pip install dist/*.whl -c constraints/py312.txt
+          python -m pip check
+
+      - name: Smoke test installed wheel
+        run: |
+          python -c "import tepid; print(tepid.__version__)"
+          tepid-discover --help
+          tepid-refine --help
+          tepid-map -h
+          tepid-map-se -h
+
+      - name: Run minimal discovery and refinement flow (wheel)
+        run: |
+          tmpdir=$(mktemp -d)
+          cp tests/conc.bam "$tmpdir/conc.bam"
+          cp tests/conc.bam.bai "$tmpdir/conc.bam.bai"
+          cp tests/split.bam "$tmpdir/split.bam"
+          cp Annotation/Arabidopsis/TAIR9_TE.bed.gz "$tmpdir/te.bed.gz"
+
+          cat <<'EOF' > "$tmpdir/all_samples.txt"
+          run
+          other
+          EOF
+
+          cat <<'EOF' > "$tmpdir/merged_insertions.bed"
+          chr5	7608484	7608542	AT4TE57000	other
+          EOF
+
+          cat <<'EOF' > "$tmpdir/merged_deletions.bed"
+          chr3	9808122	9809189	+	AT3TE40820	other
+          EOF
+
+          pushd "$tmpdir"
+          tepid-discover -n run -c conc.bam -s split.bam -t te.bed.gz -k
+          test -s insertions_run.bed
+          test -s deletions_run.bed
+
+          tepid-refine -n run -c conc.bam -s split.bam -t te.bed.gz -a all_samples.txt -i merged_insertions.bed -d merged_deletions.bed -k
+          test -f second_pass_insertion_run.bed
+          test -f second_pass_deletion_run.bed
+          popd
+
+  test-sdist:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bedtools g++
+
+      - name: Build distribution artifacts
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install build
+          python -m build
+
+      - name: Install sdist artifact
+        run: |
+          python -m pip install -r constraints/py312.txt
+          python -m pip install dist/*.tar.gz --no-deps
+          python -m pip check
+
+      - name: Smoke test installed sdist
+        run: |
+          python -c "import tepid; print(tepid.__version__)"
+          tepid-discover --help
+          tepid-refine --help
+          tepid-map -h
+          tepid-map-se -h
+
+      - name: Run minimal discovery and refinement flow (sdist)
+        run: |
+          tmpdir=$(mktemp -d)
+          cp tests/conc.bam "$tmpdir/conc.bam"
+          cp tests/conc.bam.bai "$tmpdir/conc.bam.bai"
+          cp tests/split.bam "$tmpdir/split.bam"
+          cp Annotation/Arabidopsis/TAIR9_TE.bed.gz "$tmpdir/te.bed.gz"
+
+          cat <<'EOF' > "$tmpdir/all_samples.txt"
+          run
+          other
+          EOF
+
+          cat <<'EOF' > "$tmpdir/merged_insertions.bed"
+          chr5	7608484	7608542	AT4TE57000	other
+          EOF
+
+          cat <<'EOF' > "$tmpdir/merged_deletions.bed"
+          chr3	9808122	9809189	+	AT3TE40820	other
+          EOF
+
+          pushd "$tmpdir"
+          tepid-discover -n run -c conc.bam -s split.bam -t te.bed.gz -k
+          test -s insertions_run.bed
+          test -s deletions_run.bed
+
+          tepid-refine -n run -c conc.bam -s split.bam -t te.bed.gz -a all_samples.txt -i merged_insertions.bed -d merged_deletions.bed -k
+          test -f second_pass_insertion_run.bed
+          test -f second_pass_deletion_run.bed
+          popd

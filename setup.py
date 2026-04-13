@@ -7,7 +7,6 @@ import versioneer
 
 INSTALL_REQUIRES = [
     "numpy>=2.0.2,<2.1",
-    "pandas>=2.3.3,<3.0",
     "pybedtools>=0.10.0",
     "pysam>=0.22.0",
 ]
