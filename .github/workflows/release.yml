@@ -51,35 +51,7 @@ jobs:
         run: |
           python -m pip install dist/*.whl -c constraints/py312.txt
           python -m pip check
-
-          tmpdir=$(mktemp -d)
-          cp tests/conc.bam "$tmpdir/conc.bam"
-          cp tests/conc.bam.bai "$tmpdir/conc.bam.bai"
-          cp tests/split.bam "$tmpdir/split.bam"
-          cp Annotation/Arabidopsis/TAIR9_TE.bed.gz "$tmpdir/te.bed.gz"
-
-          cat <<'EOF' > "$tmpdir/all_samples.txt"
-          run
-          other
-          EOF
-
-          cat <<'EOF' > "$tmpdir/merged_insertions.bed"
-          chr5	7608484	7608542	AT4TE57000	other
-          EOF
-
-          cat <<'EOF' > "$tmpdir/merged_deletions.bed"
-          chr3	9808122	9809189	+	AT3TE40820	other
-          EOF
-
-          pushd "$tmpdir"
-          tepid-discover -n run -c conc.bam -s split.bam -t te.bed.gz -k
-          test -s insertions_run.bed
-          test -s deletions_run.bed
-
-          tepid-refine -n run -c conc.bam -s split.bam -t te.bed.gz -a all_samples.txt -i merged_insertions.bed -d merged_deletions.bed -k
-          test -f second_pass_insertion_run.bed
-          test -f second_pass_deletion_run.bed
-          popd
+          bash .github/scripts/smoke-discover-refine.sh
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
