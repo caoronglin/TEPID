@@ -7,7 +7,7 @@ def create_master_dict(sample, fname):
         master_dict = {}
         for line in masterfile:
             field = line.rsplit()
-            if line[0] == "ins_chr":
+            if not field or field[0] == "ins_chr":
                 pass
             else:
                 coords = "\t".join(field[:5])
@@ -20,6 +20,8 @@ def merge_deletions(master, fname, sample):
     with open(fname, "r") as infile:
         for line in infile:
             field = line.rsplit()
+            if not field or field[0] == "ins_chr":
+                continue
             coords = "\t".join(field[:5])
             i = len(master) - 1
             x = 0

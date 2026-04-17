@@ -1,7 +1,6 @@
 #! /usr/bin/env python3
 
 import os
-from subprocess import call
 from argparse import ArgumentParser
 
 
@@ -171,14 +170,18 @@ def main(filename):
                 )
             )
 
-    call(
-        """awk 'BEGIN {FS=OFS="\t"} {print $1,$2,$3,$7,$8}' """
-        + filename
-        + ".bed > "
-        + filename
-        + "_poly_te.bed",
-        shell=True,
-    )
+    with (
+        open(filename + ".bed", "r") as infile,
+        open(filename + "_poly_te.bed", "w+") as outfile,
+    ):
+        for line in infile:
+            fields = line.rstrip().split("\t")
+            if len(fields) < 8:
+                continue
+            outfile.write(
+                "\t".join([fields[0], fields[1], fields[2], fields[6], fields[7]])
+                + "\n"
+            )
 
 
 parser = ArgumentParser(description="Merge TE insertions calls")

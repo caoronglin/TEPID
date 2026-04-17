@@ -75,9 +75,11 @@ def genotype(merged, ambiguous, all_accessions, reference):
             ambiguous_accessions = []
         else:
             ambiguous_accessions = ambiguous[key]
-        for i in opposite_accessions:
-            if i in ambiguous_accessions:
-                opposite_accessions.remove(i)
+        opposite_accessions = [
+            accession
+            for accession in opposite_accessions
+            if accession not in ambiguous_accessions
+        ]
         data = key.split("|")
         te = data[-1]
         coords = data[:-1]

@@ -5,19 +5,30 @@ TEPID uses illumina sequencing reads to identify novel TE variants. First, reads
 
 ## Installation
 
+TEPID requires Python 3.9 or newer. CI currently exercises Python 3.9 and 3.12.
+
+`requirements.txt` mirrors the runtime dependencies declared in `setup.py`.
+`constraints/py39.txt` and `constraints/py312.txt` pin the dependency sets used in CI.
+
+For discovery/refinement you also need `bedtools` available on `PATH`. Mapping additionally
+requires `bowtie2`, `yaha`, `samtools`, and `samblaster` for paired-end data.
+
 ```
 git clone git@github.com:ListerLab/TEPID.git
 cd ./TEPID
-python3.9 -m pip install -e .
-python3.9 -m pip install -e .[dev]
+python3 -m pip install -e .
+python3 -m pip install -e '.[dev]' -c constraints/py312.txt
 ```
+
+The direct Python runtime dependencies are `numpy`, `pybedtools`, and `pysam`.
 
 ## Testing
 
 This will check that the code runs correctly and is able to identify a known, experimentally verified, TE insertion and TE deletion.
 
 ```
-python3.9 -m pytest tests -q
+python3 -m pytest tests/cli_test.py -q
+python3 -m pytest tests -q
 ```
 
 ## Release (CI/CD)
@@ -196,7 +207,7 @@ These additional tools are required for `tepid-map` and `tepid-map-se`.
 * [numpy](http://www.numpy.org/) >= 2.0.2, < 2.1  
 * [pybedtools](http://pythonhosted.org/pybedtools/) >= 0.10.0  
 * [pysam](http://pysam.readthedocs.org/en/latest/) >= 0.22.0  
-* [pytest](https://pytest.org/) >= 8.0 for running the test suite  
+* [pytest](https://pytest.org/) >= 8.0 for running the test suite via `.[dev]`  
 
 
 ## Citation
