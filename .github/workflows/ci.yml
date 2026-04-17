@@ -11,6 +11,9 @@ on:
       - phase2*
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test-editable:
     runs-on: ubuntu-latest
@@ -117,3 +120,48 @@ jobs:
         run: |
           python -c "import tepid; print(tepid.__version__)"
           bash .github/scripts/smoke-discover-refine.sh --check-cli-help
+
+  shellcheck:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install shellcheck
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y shellcheck
+
+      - name: Lint GitHub shell scripts
+        run: |
+          shellcheck .github/scripts/*.sh Scripts/tepid-map Scripts/tepid-map-se
+
+  security-audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bedtools g++
+
+      - name: Install package and audit tooling
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]' -c constraints/py312.txt
+          python -m pip install pip-audit
+          python -m pip check
+
+      - name: Audit Python dependencies
+        run: |
+          python -m pip_audit
