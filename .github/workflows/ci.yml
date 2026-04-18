@@ -52,7 +52,15 @@ jobs:
 
       - name: Run tests
         run: |
-          python -m pytest tests -q
+          python -m pytest tests -q --junitxml pytest-report-${{ matrix.python-version }}.xml
+
+      - name: Upload editable test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pytest-report-${{ matrix.python-version }}
+          path: pytest-report-${{ matrix.python-version }}.xml
+          if-no-files-found: ignore
 
   test-wheel:
     runs-on: ubuntu-latest
@@ -85,7 +93,15 @@ jobs:
       - name: Smoke test installed wheel
         run: |
           python -c "import tepid; print(tepid.__version__)"
-          bash .github/scripts/smoke-discover-refine.sh --check-cli-help
+          bash .github/scripts/smoke-discover-refine.sh --check-cli-help --artifact-dir "$RUNNER_TEMP/smoke-wheel"
+
+      - name: Upload wheel smoke outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-wheel
+          path: ${{ runner.temp }}/smoke-wheel/
+          if-no-files-found: ignore
 
   test-sdist:
     runs-on: ubuntu-latest
@@ -119,7 +135,15 @@ jobs:
       - name: Smoke test installed sdist
         run: |
           python -c "import tepid; print(tepid.__version__)"
-          bash .github/scripts/smoke-discover-refine.sh --check-cli-help
+          bash .github/scripts/smoke-discover-refine.sh --check-cli-help --artifact-dir "$RUNNER_TEMP/smoke-sdist"
+
+      - name: Upload sdist smoke outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smoke-sdist
+          path: ${{ runner.temp }}/smoke-sdist/
+          if-no-files-found: ignore
 
   shellcheck:
     runs-on: ubuntu-latest

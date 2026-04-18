@@ -7,4 +7,10 @@ dist/
 TEPID.egg-info/
 .gitattributes
 .eggs/
-.gitattributes
+.worktrees/
+.artifacts/
+pytest-report-*.xml
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.venv/

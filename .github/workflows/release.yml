@@ -51,13 +51,21 @@ jobs:
         run: |
           python -m pip install dist/*.whl -c constraints/py312.txt
           python -m pip check
-          bash .github/scripts/smoke-discover-refine.sh
+          bash .github/scripts/smoke-discover-refine.sh --artifact-dir "$RUNNER_TEMP/release-smoke"
 
       - name: Upload release artifacts
         uses: actions/upload-artifact@v4
         with:
           name: python-dist
           path: dist/*
+
+      - name: Upload release smoke outputs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: release-smoke
+          path: ${{ runner.temp }}/release-smoke/
+          if-no-files-found: ignore
 
   publish-testpypi:
     if: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.publish_target == 'testpypi' }}

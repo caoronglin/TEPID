@@ -1,0 +1,11 @@
+name: tepid-py39
+channels:
+  - conda-forge
+  - bioconda
+  - defaults
+dependencies:
+  - python=3.9
+  - pip
+  - bedtools
+  - samtools
+  - gxx_linux-64
