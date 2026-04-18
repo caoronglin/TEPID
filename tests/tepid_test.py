@@ -2,6 +2,8 @@
 
 from pathlib import Path
 
+import pytest
+
 from tepid import tepid
 
 from tests.helpers import (
@@ -247,3 +249,72 @@ def test_discover_pe_uses_external_discordant_bam_when_supplied(tmp_path, monkey
     assert calls["check_bam"][-1] == (str(external), False)
     assert str(external) in calls["sources"]
     assert not any(source.endswith("disc_sorted.bam") for source in calls["sources"])
+
+
+def test_calc_mean_filters_all_outliers_without_skipping(monkeypatch):
+    class FakeRead:
+        def __init__(self, template_length, query_length=90):
+            self.template_length = template_length
+            self.query_length = query_length
+            self.reference_id = 0
+            self.next_reference_id = 0
+
+    class FakeBam:
+        def __iter__(self):
+            return iter(
+                [
+                    FakeRead(100),
+                    FakeRead(101),
+                    FakeRead(102),
+                    FakeRead(103),
+                    FakeRead(5000),
+                    FakeRead(6000),
+                ]
+            )
+
+        def close(self):
+            return None
+
+    monkeypatch.setattr(tepid, "check_bam", lambda *args, **kwargs: None)
+    monkeypatch.setattr(tepid.pysam, "AlignmentFile", lambda *args, **kwargs: FakeBam())
+
+    mean, std, read_length = tepid.calc_mean("fake.bam", 1, "TMP_")
+
+    assert (mean, std, read_length) == (101, 1, 90)
+
+
+@pytest.mark.parametrize(
+    ("start1", "stop1", "start2", "stop2", "window", "expected"),
+    [
+        (10, 20, 15, 25, 0, True),
+        (10, 20, 20, 20, 0, False),
+        (10, 20, 21, 21, 0, False),
+        (10, 20, 21, 21, 1, True),
+        (10, 20, 22, 22, 1, False),
+    ],
+)
+def test_overlap_preserves_existing_range_boundaries(
+    start1, stop1, start2, stop2, window, expected
+):
+    assert tepid._overlap(start1, stop1, start2, stop2, window) is expected
+
+
+def test_flatten_list_preserves_order_when_deduplicating_nested_lists():
+    data = [[10, 20], [30, 40], [10, 20], [50, 60], [30, 40]]
+
+    assert tepid.flatten_list(data) == [[10, 20], [30, 40], [50, 60]]
+
+
+def test_condense_coords_merges_sorted_clusters_with_te_names():
+    coords = [
+        ("chr1", 10, 20, "TE1"),
+        ("chr1", 22, 30, "TE2"),
+        ("chr1", 50, 60, "TE2"),
+        ("chr2", 5, 8, "TE3"),
+    ]
+
+    assert tepid._condense_coords(coords, 2) == [
+        ["chr1", 10, 30, 2, ["TE1", "TE2"]],
+        ["chr1", 50, 60, 1, ["TE2"]],
+        ["chr2", 5, 8, 1, ["TE3"]],
+    ]

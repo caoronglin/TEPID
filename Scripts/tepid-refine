@@ -2,6 +2,10 @@
 
 if __name__ == "__main__":
     from argparse import ArgumentParser
+    from pathlib import Path
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     from tepid import __version__, tepid
     import random
     import string
@@ -23,7 +27,6 @@ if __name__ == "__main__":
     options.prefix = ''.join(random.choice(string.ascii_uppercase + string.digits) for _ in range(6)) + "_"
 
     if options.insertions is False and options.deletions is False:
-        import sys
         sys.exit("Error -- you have not supplied an insertions or deletions file")
     else:
         tepid.refine(options)

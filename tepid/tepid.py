@@ -51,9 +51,19 @@ def find_reads(coords, bam):
 
 def flatten_list(l):
     s = []
+    seen = set()
     for i in l:
-        if i not in s:
+        try:
+            key = tuple(i) if isinstance(i, list) else i
+            if key in seen:
+                continue
+            seen.add(key)
+        except TypeError:
+            if i in s:
+                continue
             s.append(i)
+            continue
+        s.append(i)
     return s
 
 
@@ -313,12 +323,11 @@ def _overlap(start1, stop1, start2, stop2, d=0):
     set window size with d
     """
     d = int(d)
-    for y in range(start2 - d, stop2 + d):
-        if start1 <= y <= stop1:
-            return True
-        else:
-            pass
-    return False
+    window_start = start2 - d
+    window_stop = stop2 + d - 1
+    if window_stop < window_start:
+        return False
+    return not (stop1 < window_start or window_stop < start1)
 
 
 def _get_len(infile):
@@ -520,20 +529,16 @@ def _condense_coords(coords, d):
             te2 = coords[x][3]
         else:
             pass
-        if chr1 == chr2 and _overlap(st1, sto1, st2, sto2, d) is True:
+        # Input coordinates are pre-sorted by chromosome and start, so overlap
+        # reduces to checking whether the next interval starts within the window.
+        if chr1 == chr2 and st2 <= (sto1 + d):
             c += 1
             if te is True and te2 not in te1:
                 te1.append(te2)
-            else:
-                pass
-            if st1 > st2:
+            if st2 < st1:
                 st1 = st2
-            else:
-                continue
-            if sto1 < sto2:
+            if sto2 > sto1:
                 sto1 = sto2
-            else:
-                continue
         else:
             # save cluster coords and reset counter
             if te is True:
@@ -842,11 +847,7 @@ def calc_mean(bam_name, p, prefix):
         std = median
     else:
         pass
-    for item in lengths:
-        if abs(item - median) > (2.0 * std):
-            lengths.remove(item)
-        else:
-            pass
+    lengths = [item for item in lengths if abs(item - median) <= (2.0 * std)]
     return int(np.mean(lengths)), int(np.std(lengths)), int(np.mean(rd))
 
 
