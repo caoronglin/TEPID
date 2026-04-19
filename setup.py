@@ -20,7 +20,7 @@ if __name__ == "__main__":
         description="TEPID: transposable element polymorphism identification",
         author="Tim Stuart",
         author_email="timstuart90@gmail.com",
-        url="https://github.com/ListerLab/TEPID",
+        url="https://github.com/caoronglin/TEPID",
         python_requires=">=3.9",
         install_requires=INSTALL_REQUIRES,
         extras_require={

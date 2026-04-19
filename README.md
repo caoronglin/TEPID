@@ -2,8 +2,8 @@
 **Transposable Element Polymorphism Identification**
 
 [![Python Versions](https://img.shields.io/badge/Python-3.9%20|%203.12-blue)](https://www.python.org/)
-[![License](https://img.shields.io/github/license/ListerLab/TEPID)](LICENSE)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/ListerLab/TEPID/release.yml?branch=main)](https://github.com/ListerLab/TEPID/actions)
+[![License](https://img.shields.io/github/license/caoronglin/TEPID)](LICENSE)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/caoronglin/TEPID/release.yml?branch=master)](https://github.com/caoronglin/TEPID/actions)
 
 TEPID is a highly optimized, dual-mapping pipeline designed to identify structural variants—specifically novel transposable element (TE) insertions and reference TE deletions—from Illumina sequencing reads.
 
@@ -41,7 +41,7 @@ Ensure you have the [required mapping tools](docs/01-Installation.md) (`bowtie2`
 
 ```bash
 # 1. Clone the repository
-git clone git@github.com:ListerLab/TEPID.git
+git clone git@github.com:caoronglin/TEPID.git
 cd TEPID
 
 # 2. Create a reproducible Python 3.9 environment

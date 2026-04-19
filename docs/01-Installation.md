@@ -28,7 +28,7 @@ TEPID is built with Python. We officially support Python 3.9 through 3.12.
 ### Step 1: Clone the Repository
 Retrieve the latest stable codebase directly from GitHub:
 ```bash
-git clone git@github.com:ListerLab/TEPID.git
+git clone git@github.com:caoronglin/TEPID.git
 cd TEPID
 ```
 
