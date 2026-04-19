@@ -57,6 +57,6 @@ That behavior is part of the current runtime contract. If you change it, add exp
 
 ## Before Opening A PR
 
-- Run `python -m pytest tests -q`
+- Run `mamba run -n tepid-py39 python -m pytest tests -q`
 - If you changed shell entrypoints or CI shell scripts, run `bash -n` or `shellcheck` locally when available.
 - If you changed packaging or release behavior, make sure wheel/sdist smoke flows still succeed.

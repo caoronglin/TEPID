@@ -73,9 +73,8 @@ if [[ -n "$ARTIFACT_DIR" ]]; then
     tepid_discover_log_run.txt \
     second_pass_insertion_run.bed \
     second_pass_deletion_run.bed \
-    second_pass_insertions_ambiguous_run.bed \
-    second_pass_deletions_ambiguous_run.bed \
-    tepid_refine_log_run.txt; do
+    ambiguous_insertion_run.bed \
+    ambiguous_deletion_run.bed; do
     if [[ -f "$file" ]]; then
       cp "$file" "$ARTIFACT_DIR/"
     fi
