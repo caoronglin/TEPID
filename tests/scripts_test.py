@@ -14,6 +14,7 @@ FLIP_DELETIONS = PROJECT_ROOT / "Scripts" / "flip_deletions.py"
 GENOTYPE = PROJECT_ROOT / "Scripts" / "genotype.py"
 TEPID_MAP = PROJECT_ROOT / "Scripts" / "tepid-map"
 TEPID_MAP_SE = PROJECT_ROOT / "Scripts" / "tepid-map-se"
+SMOKE_SCRIPT = PROJECT_ROOT / ".github" / "scripts" / "smoke-discover-refine.sh"
 
 
 def make_executable(path, content):
@@ -109,6 +110,54 @@ def install_mapping_stubs(bin_dir, log_path):
             : > "$1.bai"
             ;;
         esac
+        """,
+    )
+
+
+def install_smoke_command_stubs(bin_dir):
+    make_executable(
+        bin_dir / "tepid-discover",
+        """#!/bin/sh
+        case "$1" in
+          --help)
+            printf 'discover help\n'
+            exit 0
+            ;;
+        esac
+        printf 'chr1\t1\t2\n' > insertions_run.bed
+        printf 'chr1\t3\t4\n' > deletions_run.bed
+        printf '>0\treadA\n' > insertion_reads_run.txt
+        printf '>0\treadB\n' > deletion_reads_run.txt
+        printf 'discover ok\n' > tepid_discover_log_run.txt
+        """,
+    )
+    make_executable(
+        bin_dir / "tepid-refine",
+        """#!/bin/sh
+        case "$1" in
+          --help)
+            printf 'refine help\n'
+            exit 0
+            ;;
+        esac
+        : > second_pass_insertion_run.bed
+        : > second_pass_deletion_run.bed
+        : > ambiguous_insertion_run.bed
+        : > ambiguous_deletion_run.bed
+        """,
+    )
+    make_executable(
+        bin_dir / "tepid-map",
+        """#!/bin/sh
+        [ "$1" = "-h" ] && printf 'map help\n'
+        exit 0
+        """,
+    )
+    make_executable(
+        bin_dir / "tepid-map-se",
+        """#!/bin/sh
+        [ "$1" = "-h" ] && printf 'map-se help\n'
+        exit 0
         """,
     )
 
@@ -377,3 +426,49 @@ def test_tepid_map_se_recursive_handles_spaces_in_fastq_names(tmp_path):
     assert "[/tmp/index path]" in log_text
     assert "[/tmp/yaha index]" in log_text
     assert "[leaf sample.fastq]" in log_text
+
+
+def test_smoke_script_artifact_dir_exports_real_output_names(tmp_path):
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    install_smoke_command_stubs(bin_dir)
+    artifact_dir = tmp_path / "artifacts"
+
+    subprocess.run(
+        [
+            "bash",
+            str(SMOKE_SCRIPT),
+            "--check-cli-help",
+            "--artifact-dir",
+            str(artifact_dir),
+        ],
+        cwd=PROJECT_ROOT,
+        env={"PATH": f"{bin_dir}:{os.environ['PATH']}"},
+        check=True,
+    )
+
+    for expected in [
+        "insertions_run.bed",
+        "deletions_run.bed",
+        "insertion_reads_run.txt",
+        "deletion_reads_run.txt",
+        "tepid_discover_log_run.txt",
+        "second_pass_insertion_run.bed",
+        "second_pass_deletion_run.bed",
+        "ambiguous_insertion_run.bed",
+        "ambiguous_deletion_run.bed",
+    ]:
+        assert (artifact_dir / expected).exists(), f"missing artifact: {expected}"
+
+
+def test_smoke_script_artifact_dir_requires_value(tmp_path):
+    result = subprocess.run(
+        ["bash", str(SMOKE_SCRIPT), "--artifact-dir"],
+        cwd=PROJECT_ROOT,
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode != 0
+    assert "missing value for --artifact-dir" in result.stderr

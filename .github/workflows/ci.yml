@@ -4,11 +4,6 @@ on:
   push:
     branches:
       - master
-      - main
-      - upgrade/**
-      - refactor/**
-      - modernize/**
-      - phase2*
   pull_request:
 
 permissions:

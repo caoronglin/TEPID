@@ -3,11 +3,13 @@
 
 [![Python Versions](https://img.shields.io/badge/Python-3.9%20|%203.12-blue)](https://www.python.org/)
 [![License](https://img.shields.io/github/license/caoronglin/TEPID)](LICENSE)
-[![Build Status](https://img.shields.io/github/actions/workflow/status/caoronglin/TEPID/release.yml?branch=master)](https://github.com/caoronglin/TEPID/actions)
+[![Build Status](https://img.shields.io/github/actions/workflow/status/caoronglin/TEPID/ci.yml?branch=master)](https://github.com/caoronglin/TEPID/actions/workflows/ci.yml)
 
 TEPID is a highly optimized, dual-mapping pipeline designed to identify structural variants—specifically novel transposable element (TE) insertions and reference TE deletions—from Illumina sequencing reads.
 
 By leveraging both concordant mapping (`bowtie2`) and split-read mapping (`yaha`), TEPID constructs a highly accurate map of TE presence/absence variations across single genomes or large-scale population studies.
+
+TEPID supports Python 3.9+ and is validated in CI on Python 3.9 and 3.12.
 
 ---
 
@@ -37,7 +39,7 @@ graph TD
 
 ## 🚀 Quick Start
 
-Ensure you have the [required mapping tools](docs/01-Installation.md) (`bowtie2`, `yaha`, `bedtools`, `samtools`) in your `PATH`.
+Ensure you have the [required mapping tools](docs/01-Installation.md) (`bowtie2`, `yaha`, `bedtools`, `samtools`, and `samblaster` for paired-end mapping) in your `PATH`.
 
 ```bash
 # 1. Clone the repository

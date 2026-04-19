@@ -46,7 +46,7 @@ Two environment issues were validated during the migration:
 
 The Python 3.9 validation path completed successfully with the dedicated `mamba` environment.
 
-- Full test suite: `41 passed`
+- Full test suite: `45 passed`
 - Example paired-end `tepid-discover` run completed normally.
 - Example insertion/deletion outputs matched the checked-in fixture files exactly.
 
