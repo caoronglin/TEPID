@@ -1,0 +1,36 @@
+# Sample manifest
+# The default Snakemake target is final_LTR_1kb_matrix.tsv.
+# Optional cohort targets can be requested explicitly, e.g.:
+#   snakemake cohort_outputs
+#   snakemake cohort_genotypes
+samples_file: sv3.txt
+
+# Main output root
+dir: output
+
+# Optional cohort-summary output root
+cohort_dir: output/cohort
+
+# Runtime
+mamba: /mnt/data02/T25ronglin/.miniforge3/condabin/mamba
+tepid_env: tepid-py312
+
+# Reference/sample metadata
+reference_sample: B73
+
+# External indexes and annotations
+# The bundled Snakefile supports either:
+# - a 7-column TEPID annotation BED
+# - a 6-column BED like maize_B73.TE.bed where LTR is inferred from TE_name
+bt2_index: /mnt/data05/norD509HPC/T25ronglin/data/redna/bt2_idx
+yaha_index: /mnt/data05/norD509HPC/T25ronglin/data/redna/yaha_idx/b73.X15_01_65525S
+te_bed: /mnt/data05/norD509HPC/T25ronglin/data/redna/b73/maize_B73.TE.bed
+
+# LTR insertion workflow translated from the historical mkfifo shell driver.
+fastq_dump: /DATA2/maize2/21_software/sratoolkit.2.9.1-centos_linux64/bin/fastq-dump.2.9.1
+sra_root: /DATA2/maize2/99_others_datas/03_LTR/05_ft/10_rawdata/02_wgs/01_sv3
+ltr_bt2_index: /DATA2/maize2/99_others_datas/03_LTR/05_ft/07_all_TIPs/01_genome/02_Sv_A10_total_allseq.fa
+bwa_reference: /DATA2/maize2/99_others_datas/03_LTR/05_ft/00_genome/Sviridis_A10-1_NCBIv2.fa
+bins_bed: Sv_A10-1NCBIv2-chr-leng_1kb.bed
+min_ltr_bin_count: 2
+ltr_tool_threads: 2

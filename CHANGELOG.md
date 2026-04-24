@@ -2,6 +2,15 @@
 
 All notable changes to this project will be documented in this file.
 
+## Unreleased
+
+### Features
+- Add a Python 3.12+ LTR insertion helper pipeline and Snakemake target that replaces FIFO shell concurrency with scheduler-managed rules.
+- Parameterize the historical SRA/LTR/BWA workflow with the user-provided tool paths and switch coverage bins to 1kb.
+
+### Changed
+- Move the supported Python baseline to 3.12+ and retire the Python 3.9 CI constraint path.
+
 ## 0.11 - 2026-04-17
 
 ### Features

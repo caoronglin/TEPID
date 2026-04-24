@@ -13,6 +13,8 @@ DISCOVER_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-discover"
 REFINE_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-refine"
 MAP_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-map"
 MAP_SE_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-map-se"
+LTR_PIPELINE_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-ltr-pipeline"
+SETUP_SCRIPT = PROJECT_ROOT / "setup.py"
 
 
 def test_tepid_discover_dispatches_to_pe(monkeypatch):
@@ -166,3 +168,19 @@ def test_map_scripts_usage_smoke():
         assert "show help and exit" in help_result.stdout
         assert bad_option.returncode == 1
         assert "illegal option" in bad_option.stderr
+
+
+def test_ltr_pipeline_cli_help_smoke():
+    result = subprocess.run(
+        [sys.executable, str(LTR_PIPELINE_SCRIPT), "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+    assert "TEPID LTR helper pipeline commands" in result.stdout
+
+
+def test_setup_declares_ltr_pipeline_script():
+    assert '"Scripts/tepid-ltr-pipeline"' in SETUP_SCRIPT.read_text()

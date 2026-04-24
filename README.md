@@ -1,7 +1,7 @@
 # 🧬 TEPID
 **Transposable Element Polymorphism Identification**
 
-[![Python Versions](https://img.shields.io/badge/Python-3.9%20|%203.12-blue)](https://www.python.org/)
+[![Python Versions](https://img.shields.io/badge/Python-3.12%2B-blue)](https://www.python.org/)
 [![License](https://img.shields.io/github/license/caoronglin/TEPID)](LICENSE)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/caoronglin/TEPID/ci.yml?branch=master)](https://github.com/caoronglin/TEPID/actions/workflows/ci.yml)
 
@@ -9,7 +9,7 @@ TEPID is a highly optimized, dual-mapping pipeline designed to identify structur
 
 By leveraging both concordant mapping (`bowtie2`) and split-read mapping (`yaha`), TEPID constructs a highly accurate map of TE presence/absence variations across single genomes or large-scale population studies.
 
-TEPID supports Python 3.9+ and is validated in CI on Python 3.9 and 3.12.
+TEPID supports Python 3.12+ and is validated in CI on Python 3.12.
 
 ---
 
@@ -46,14 +46,14 @@ Ensure you have the [required mapping tools](docs/01-Installation.md) (`bowtie2`
 git clone git@github.com:caoronglin/TEPID.git
 cd TEPID
 
-# 2. Create a reproducible Python 3.9 environment
+# 2. Create a reproducible Python 3.12 environment
 mamba env create -f environment.yml
 
 # 3. Install TEPID and its test dependencies
-mamba run -n tepid-py39 python -m pip install -e '.[dev]' -c constraints/py39.txt
+mamba run -n tepid-py312 python -m pip install -e '.[dev]' -c constraints/py312.txt
 
 # 4. Run the automated test suite
-mamba run -n tepid-py39 python -m pytest tests -q
+mamba run -n tepid-py312 python -m pytest tests -q
 ```
 
 ---
@@ -67,6 +67,18 @@ We've completely refactored our documentation into a comprehensive, step-by-step
 3. **[Step 2: Variant Discovery](docs/03-Variant-Discovery.md)** — Extracting TE insertions and deletions using `tepid-discover`.
 4. **[Step 3: Population Refinement](docs/04-Refinement.md)** — Merging calls and genotyping across multiple accessions (`tepid-refine`).
 5. **[Contributing](CONTRIBUTING.md)** — Developer setup, testing workflow, and repository conventions.
+
+---
+
+## 🧬 LTR Insertion Snakemake Workflow
+
+The translated LTR insertion workflow replaces the historical `mkfifo` shell driver with Snakemake scheduling. Configure tool paths in `config.snakemake.example.yaml`, keep samples in `sv3.txt`, and run:
+
+```bash
+snakemake ltr_pipeline_all --configfile config.snakemake.example.yaml --cores <THREAD_NUM>
+```
+
+The default configuration uses the supplied SRA Toolkit, LTR Bowtie2 index, BWA reference, and `Sv_A10-1NCBIv2-chr-leng_1kb.bed` bins.
 
 ---
 
