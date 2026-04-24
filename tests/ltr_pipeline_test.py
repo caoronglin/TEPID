@@ -1,0 +1,117 @@
+#!/usr/bin/env python3
+
+from pathlib import Path
+
+import pysam
+
+from tepid import ltr_pipeline
+
+
+def _aligned_read(name, flag, start=0, mapq=60, sequence="ACGT"):
+    read = pysam.AlignedSegment()
+    read.query_name = name
+    read.query_sequence = sequence
+    read.flag = flag
+    read.reference_id = 0
+    read.reference_start = start
+    read.mapping_quality = mapq
+    read.cigartuples = ((0, len(sequence)),)
+    read.query_qualities = pysam.qualitystring_to_array("I" * len(sequence))
+    return read
+
+
+def test_read_samples_ignores_blank_lines_and_trims_names(tmp_path):
+    samples = tmp_path / "sv3.txt"
+    samples.write_text("sampleA\n\n sampleB \n")
+
+    assert ltr_pipeline.read_samples(samples) == ["sampleA", "sampleB"]
+
+
+def test_write_flagged_fastq_from_bam_keeps_ltr_flags(tmp_path):
+    bam_path = tmp_path / "ltr.bam"
+    fastq_path = tmp_path / "ltr.fq"
+    header = {"HD": {"VN": "1.0"}, "SQ": [{"SN": "chr1", "LN": 1000}]}
+    with pysam.AlignmentFile(bam_path, "wb", header=header) as bam:
+        bam.write(_aligned_read("keep69", 69, 10))
+        bam.write(_aligned_read("drop0", 0, 20))
+        bam.write(_aligned_read("keep181", 181, 30))
+
+    kept = ltr_pipeline.write_flagged_fastq_from_bam(bam_path, fastq_path)
+
+    assert kept == 2
+    assert fastq_path.read_text() == (
+        "@keep69\nACGT\n+\nIIII\n"
+        "@keep181\nACGT\n+\nIIII\n"
+    )
+
+
+def test_write_unique_insertions_from_sam_keeps_single_primary_alignment(tmp_path):
+    sam_path = tmp_path / "sample.sam"
+    bed_path = tmp_path / "sample-vs-LTRinsertion_unique.bed"
+    summary_path = tmp_path / "sample_unique-sum.txt"
+    header = {"HD": {"VN": "1.0"}, "SQ": [{"SN": "chr1", "LN": 1000}]}
+    with pysam.AlignmentFile(sam_path, "w", header=header) as sam:
+        sam.write(_aligned_read("unique", 0, 10))
+        sam.write(_aligned_read("multi", 0, 20))
+        sam.write(_aligned_read("multi", 0, 40))
+        sam.write(_aligned_read("secondary", 256, 50))
+        sam.write(_aligned_read("lowmapq", 0, 60, mapq=0))
+
+    count = ltr_pipeline.write_unique_insertions_from_sam(
+        sam_path, bed_path, summary_path
+    )
+
+    assert count == 1
+    assert bed_path.read_text() == "chr1\t10\t14\tunique\n"
+    assert summary_path.read_text() == "unique_insertions\t1\n"
+
+
+def test_filter_coverage_counts_keeps_1kb_bins_with_minimum_count(tmp_path):
+    coverage = tmp_path / "coverage.bed"
+    filtered = tmp_path / "per1kb.bed"
+    coverage.write_text(
+        "chr1\t0\t1000\t1\n"
+        "chr1\t1000\t2000\t2\n"
+        "chr1\t2000\t3000\t4\n"
+    )
+
+    kept = ltr_pipeline.filter_coverage_counts(coverage, filtered, min_count=2)
+
+    assert kept == 2
+    assert filtered.read_text() == (
+        "chr1\t1000\t2000\t2\n"
+        "chr1\t2000\t3000\t4\n"
+    )
+
+
+def test_write_paste_sorted_orders_by_genomic_coordinates(tmp_path):
+    unsorted = tmp_path / "per1kb.bed"
+    sorted_out = tmp_path / "per1kb-for_paste.txt"
+    unsorted.write_text(
+        "chr2\t1000\t2000\t3\n"
+        "chr1\t1000\t2000\t2\n"
+        "chr1\t0\t1000\t5\n"
+    )
+
+    count = ltr_pipeline.write_paste_sorted(unsorted, sorted_out)
+
+    assert count == 3
+    assert sorted_out.read_text() == (
+        "chr1\t0\t1000\t5\n"
+        "chr1\t1000\t2000\t2\n"
+        "chr2\t1000\t2000\t3\n"
+    )
+
+
+def test_write_library_summary_extracts_flagstat_totals(tmp_path):
+    flagstat = tmp_path / "sample-library.txt"
+    summary = tmp_path / "sample-library_change.txt"
+    flagstat.write_text(
+        "123 + 0 in total (QC-passed reads + QC-failed reads)\n"
+        "77 + 0 mapped (62.60% : N/A)\n"
+    )
+
+    result = ltr_pipeline.write_library_summary(flagstat, summary)
+
+    assert result == {"total_reads": 123, "mapped_reads": 77}
+    assert summary.read_text() == "total_reads\t123\nmapped_reads\t77\n"

@@ -21,7 +21,7 @@ if __name__ == "__main__":
         author="Tim Stuart",
         author_email="timstuart90@gmail.com",
         url="https://github.com/caoronglin/TEPID",
-        python_requires=">=3.9",
+        python_requires=">=3.12",
         install_requires=INSTALL_REQUIRES,
         extras_require={
             "dev": ["pytest>=8.0"],
@@ -31,6 +31,7 @@ if __name__ == "__main__":
             "Scripts/tepid-map-se",
             "Scripts/tepid-discover",
             "Scripts/tepid-refine",
+            "Scripts/tepid-ltr-pipeline",
         ],
         packages=["tepid"],
     )

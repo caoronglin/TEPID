@@ -16,8 +16,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - python-version: "3.9"
-            constraints-file: constraints/py39.txt
           - python-version: "3.12"
             constraints-file: constraints/py312.txt
 

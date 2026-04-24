@@ -2,13 +2,13 @@
 
 ## Development Environment
 
-TEPID currently targets Python 3.9+ and is validated in CI on Python 3.9 and 3.12.
+TEPID currently targets Python 3.12+ and is validated in CI on Python 3.12.
 
 The fastest reproducible setup is:
 
 ```bash
 mamba env create -f environment.yml
-mamba run -n tepid-py39 python -m pip install -e '.[dev]' -c constraints/py39.txt
+mamba run -n tepid-py312 python -m pip install -e '.[dev]' -c constraints/py312.txt
 ```
 
 The checked-in `environment.yml` installs the core external tools required for discovery/refinement validation:
@@ -28,19 +28,19 @@ If you plan to exercise the mapping scripts end to end, you will also need the m
 Run the full regression suite:
 
 ```bash
-mamba run -n tepid-py39 python -m pytest tests -q
+mamba run -n tepid-py312 python -m pytest tests -q
 ```
 
 Run the quick CLI-only subset:
 
 ```bash
-mamba run -n tepid-py39 python -m pytest tests/cli_test.py -q
+mamba run -n tepid-py312 python -m pytest tests/cli_test.py -q
 ```
 
 Run the smoke script used by CI and preserve its outputs in a local directory:
 
 ```bash
-mamba run -n tepid-py39 bash .github/scripts/smoke-discover-refine.sh --check-cli-help --artifact-dir .artifacts/smoke-local
+mamba run -n tepid-py312 bash .github/scripts/smoke-discover-refine.sh --check-cli-help --artifact-dir .artifacts/smoke-local
 ```
 
 ## Repository Conventions
@@ -57,6 +57,6 @@ That behavior is part of the current runtime contract. If you change it, add exp
 
 ## Before Opening A PR
 
-- Run `mamba run -n tepid-py39 python -m pytest tests -q`
+- Run `mamba run -n tepid-py312 python -m pytest tests -q`
 - If you changed shell entrypoints or CI shell scripts, run `bash -n` or `shellcheck` locally when available.
 - If you changed packaging or release behavior, make sure wheel/sdist smoke flows still succeed.

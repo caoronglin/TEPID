@@ -1,11 +1,23 @@
-name: tepid-py39
+name: tepid-py312
 channels:
   - conda-forge
   - bioconda
   - defaults
 dependencies:
-  - python=3.9
+  - python=3.12
   - pip
   - bedtools
+  - bowtie2
+  - bwa
+  - numpy=2.0.2
+  - pandas
+  - pybedtools=0.12.0
+  - pysam=0.23.3
+  - pytest=9.0.3
+  - samblaster
   - samtools
+  - snakemake
+  - sra-tools
+  - yaha
+  - zlib
   - gxx_linux-64
