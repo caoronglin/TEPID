@@ -90,6 +90,17 @@ def test_check_bam_quickcheck_reports_failure(tmp_path):
         check_bam_quickcheck(bam, runner=fake_run)
 
 
+def test_check_bam_quickcheck_reports_missing_samtools(tmp_path):
+    bam = tmp_path / "missing_samtools.bam"
+    bam.write_text("bad")
+
+    def fake_run(cmd, check, capture_output, text):
+        raise FileNotFoundError("samtools")
+
+    with pytest.raises(ValidationError, match="required tool not found: samtools"):
+        check_bam_quickcheck(bam, runner=fake_run)
+
+
 def test_check_all_executables_returns_resolved_paths(tmp_path, monkeypatch):
     tool = tmp_path / "bowtie2"
     tool.write_text("#!/bin/sh\nexit 0\n")

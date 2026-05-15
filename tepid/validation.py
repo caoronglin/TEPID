@@ -63,6 +63,8 @@ def check_bam_quickcheck(
     cmd = ["samtools", "quickcheck", str(bam)]
     try:
         runner(cmd, check=True, capture_output=True, text=True)
+    except FileNotFoundError as exc:
+        raise ValidationError(f"required tool not found: {cmd[0]}") from exc
     except subprocess.CalledProcessError as exc:
         stderr = exc.stderr or ""
         raise ValidationError(f"samtools quickcheck failed for {bam}: {stderr}".rstrip()) from exc
