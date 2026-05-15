@@ -21,8 +21,6 @@
 """
 
 import os
-import pandas as pd
-
 # ============================================================
 # 项目路径
 # ============================================================
@@ -110,7 +108,7 @@ def wrap_command(command: str) -> str:
 
 KINGFISHER_CMD = wrap_command("kingfisher")
 TEPID_MAP_PY = os.path.join(SCRIPTS_DIR, "tepid-map")
-TEPID_MAP_CMD = wrap_command(f"python {TEPID_MAP_PY}")
+TEPID_MAP_CMD = wrap_command(f'python "{TEPID_MAP_PY}"')
 TEPID_DISCOVER_CMD = wrap_command("tepid-discover")
 TEPID_REFINE_CMD = wrap_command("tepid-refine")
 BEDTOOLS_CMD = wrap_command("bedtools")
@@ -576,22 +574,13 @@ rule merge_matrix:
     output:
         FINAL_LTR_MATRIX,
     run:
-        final_df = None
-        for counts_file in input:
-            sample = os.path.basename(counts_file).replace("_bin_counts.txt", "")
-            df = pd.read_csv(counts_file, sep="\t", header=None,
-                            names=["chr", "start", "end", sample])
-            df["Bin_ID"] = (df["chr"].astype(str) + ":" +
-                           df["start"].astype(str) + "-" +
-                           df["end"].astype(str))
-            sample_df = df[["Bin_ID", sample]].set_index("Bin_ID")
-            if final_df is None:
-                final_df = sample_df
-            else:
-                final_df = final_df.join(sample_df, how="outer")
-        final_df = final_df.fillna(0).astype(int)
-        os.makedirs(os.path.dirname(output[0]), exist_ok=True)
-        final_df.to_csv(output[0], sep="\t")
+        from tepid.workflow_io import write_ltr_matrix
+
+        sample_counts = {
+            sample: f"{DIR}/temp/{sample}/bam/{sample}_bin_counts.txt"
+            for sample in SAMPLES
+        }
+        write_ltr_matrix(sample_counts, output[0])
 
 # ============================================================
 # 群体合并 / 精炼 / 基因分型 规则（略，与之前一致）
