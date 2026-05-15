@@ -1,36 +1,41 @@
-# Sample manifest
-# The default Snakemake target is final_LTR_1kb_matrix.tsv.
-# Optional cohort targets can be requested explicitly, e.g.:
-#   snakemake cohort_outputs
-#   snakemake cohort_genotypes
+# ═══════════════════════════════════════════════════════════════
+# TEPID 统一配置文件 — 索引构建 + LTR 流水线 + 线程分配
+# ═══════════════════════════════════════════════════════════════
+
+# ---- 索引构建源文件（一次性，snakemake indices_all --cores 8）----
+te_fasta: path/to/te_consensus.fa       # TE 共识序列 FASTA
+genome_fasta: path/to/reference_genome.fa # 全基因组 FASTA
+outdir: indices                           # 索引输出目录
+index_threads: 8                          # 索引构建线程数
+
+# ---- 索引路径（指向 indices/ 下产出或自定义路径）----
+bt2_index: indices/bt2/genome_idx
+yaha_index: indices/yaha/genome_idx
+ltr_bt2_index: indices/ltr_bt2/ltr_idx
+bwa_reference: indices/bwa/genome_idx
+genome_fai: path/to/genome.fa.fai
+
+# ---- 样本清单 ----
 samples_file: sv3.txt
-
-# Main output root
 dir: output
-
-# Optional cohort-summary output root
 cohort_dir: output/cohort
 
-# Runtime
-mamba: /mnt/data02/T25ronglin/.miniforge3/condabin/mamba
-tepid_env: tepid-py312
-
-# Reference/sample metadata
+# ---- 参考/注释 ----
 reference_sample: B73
+te_bed: path/to/te_annotation.bed
 
-# External indexes and annotations
-# The bundled Snakefile supports either:
-# - a 7-column TEPID annotation BED
-# - a 6-column BED like maize_B73.TE.bed where LTR is inferred from TE_name
-bt2_index: /mnt/data05/norD509HPC/T25ronglin/data/redna/bt2_idx
-yaha_index: /mnt/data05/norD509HPC/T25ronglin/data/redna/yaha_idx/b73.X15_01_65525S
-te_bed: /mnt/data05/norD509HPC/T25ronglin/data/redna/b73/maize_B73.TE.bed
-
-# LTR insertion workflow translated from the historical mkfifo shell driver.
-fastq_dump: /DATA2/maize2/21_software/sratoolkit.2.9.1-centos_linux64/bin/fastq-dump.2.9.1
-sra_root: /DATA2/maize2/99_others_datas/03_LTR/05_ft/10_rawdata/02_wgs/01_sv3
-ltr_bt2_index: /DATA2/maize2/99_others_datas/03_LTR/05_ft/07_all_TIPs/01_genome/02_Sv_A10_total_allseq.fa
-bwa_reference: /DATA2/maize2/99_others_datas/03_LTR/05_ft/00_genome/Sviridis_A10-1_NCBIv2.fa
-bins_bed: Sv_A10-1NCBIv2-chr-leng_1kb.bed
+# ---- Bins ----
+bins_size: 100
+bins_bed: bins/genome_100bp.bed
 min_ltr_bin_count: 2
-ltr_tool_threads: 2
+
+# ---- 运行时 ----
+mamba: mamba
+tepid_env: tepid-py314
+use_mamba_run: false
+
+# ---- 线程分配（单样本 18 核 = 10+2+4+2）----
+threads_align: 10
+threads_compress: 2
+threads_download: 4
+threads_stats: 2

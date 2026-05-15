@@ -1,0 +1,32 @@
+# 本地运行配置：先接入 expr_nr85_546_nt.fa 的 TE/LTR 索引
+
+te_fasta: /mnt/data05/norD509HPC/T25ronglin/data/01_TE/mazie/01_origin_data/expr_nr85_546_nt.fa
+outdir: /mnt/data05/norD509HPC/T25ronglin/output/indices/expr_nr85_546_nt
+index_threads: 8
+ltr_bt2_index: /mnt/data05/norD509HPC/T25ronglin/output/indices/expr_nr85_546_nt/ltr_bt2/ltr_idx
+
+# 如需继续跑全流程，请补齐下面字段
+genome_fasta: /mnt/data05/norD509HPC/T25ronglin/data/B73NAM5/B73NAM5/fasta/genome.fa
+bt2_index: /mnt/data05/norD509HPC/T25ronglin/output/indices/expr_nr85_546_nt/bt2/genome_idx
+yaha_index: /mnt/data05/norD509HPC/T25ronglin/output/indices/expr_nr85_546_nt/yaha/genome_idx
+bwa_reference: /mnt/data05/norD509HPC/T25ronglin/output/indices/expr_nr85_546_nt/bwa/genome_idx
+genome_fai: /mnt/data05/norD509HPC/T25ronglin/data/B73NAM5/B73NAM5/fasta/genome.fa.fai
+te_bed: /mnt/data05/norD509HPC/T25ronglin/output/B73NAM5_genes.tepid.bed
+
+samples_file: sv3.txt
+dir: /mnt/data05/norD509HPC/T25ronglin/output/tepid
+cohort_dir: /mnt/data05/norD509HPC/T25ronglin/output/tepid/cohort
+reference_sample: B73
+
+bins_size: 1000
+bins_bed: /mnt/data05/norD509HPC/T25ronglin/output/bins/genome_1000bp.bed
+min_ltr_bin_count: 2
+
+mamba: mamba
+tepid_env: tepid-py314
+use_mamba_run: false
+
+threads_align: 10
+threads_compress: 2
+threads_download: 4
+threads_stats: 2

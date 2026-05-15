@@ -204,7 +204,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           python -m pip install -e '.[dev]' -c constraints/py314.txt
-          python -m pip install snakemake
+          python -m pip install snakemake -c constraints/py314.txt
 
       - name: Validate Snakemake rule graph (dry-run)
         run: |
@@ -216,7 +216,7 @@ jobs:
           snakemake indices_all \
             --configfile config.snakemake.example.yaml \
             --config te_fasta=/dev/null genome_fasta=/dev/null \
-            -n --cores 1 2>&1 || true
+            -n --cores 1
 
           snakemake ltr_pipeline_all -n --cores 2 \
             --configfile config.snakemake.example.yaml \
@@ -225,8 +225,7 @@ jobs:
               yaha_index=indices/yaha/genome_idx \
               ltr_bt2_index=indices/ltr_bt2/ltr_idx \
               bwa_reference=indices/bwa/genome_idx \
-              genome_fai=test_genome.fai te_bed=/dev/null \
-            2>&1 || true
+              genome_fai=test_genome.fai te_bed=/dev/null
 
       - name: Validate bins generation
         run: |
@@ -234,8 +233,7 @@ jobs:
           snakemake make_bins --cores 1 -n \
             --configfile config.snakemake.example.yaml \
             --config genome_fai=test_genome.fai dir=/tmp/tepid_test \
-              bt2_index=x yaha_index=x ltr_bt2_index=x bwa_reference=x te_bed=x \
-            2>&1 || true
+              bt2_index=x yaha_index=x ltr_bt2_index=x bwa_reference=x te_bed=x
 
       - name: Quick-start smoke (SRR7459872 reference)
         run: |
