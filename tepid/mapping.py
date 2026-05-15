@@ -60,6 +60,23 @@ def _cleanup(path: Path) -> None:
     path.unlink(missing_ok=True)
 
 
+def _resolve_input_path(path: str | Path) -> str:
+    return str(Path(path).resolve())
+
+
+def _filter_clipped_sam_rows(sam_output: bytes) -> bytes:
+    rows: list[bytes] = []
+    for line in sam_output.splitlines():
+        if not line or line.startswith(b"@"):
+            continue
+        fields = line.decode("utf-8").split("\t")
+        if len(fields) >= 6 and ("H" in fields[5] or "S" in fields[5]):
+            rows.append(line)
+    if not rows:
+        return b""
+    return b"\n".join(rows) + b"\n"
+
+
 def _samtools_bam2fq(data: bytes, cwd: Path) -> bytes:
     if not data:
         return b""
@@ -84,7 +101,7 @@ def map_paired_end_sample(
     gzip_fastq: bool = False,
     cwd: str | Path | None = None,
 ) -> None:
-    workdir = Path(cwd) if cwd is not None else Path.cwd()
+    workdir = Path(cwd).resolve() if cwd is not None else Path.cwd()
     unsorted_bam = workdir / f"{name}_unsort.bam"
     umap_fastq = workdir / f"{name}.umap.fastq"
     split_sam = workdir / f"{name}.split.sam"
@@ -108,9 +125,9 @@ def map_paired_end_sample(
                 "-X",
                 str(ins_size),
                 "-1",
-                str(fastq1),
+                _resolve_input_path(fastq1),
                 "-2",
-                str(fastq2),
+                _resolve_input_path(fastq2),
             ],
             ["samblaster", "-e", "-u", str(umap_fastq)],
             ["samtools", "view", "-b", "-", "-o", str(unsorted_bam)],
@@ -177,7 +194,7 @@ def map_single_end_sample(
     gzip_fastq: bool = False,
     cwd: str | Path | None = None,
 ) -> None:
-    workdir = Path(cwd) if cwd is not None else Path.cwd()
+    workdir = Path(cwd).resolve() if cwd is not None else Path.cwd()
     unsorted_bam = workdir / f"{name}_unsort.bam"
     umap_fastq = workdir / f"{name}.umap.fastq"
     split_sam = workdir / f"{name}.split.sam"
@@ -199,7 +216,7 @@ def map_single_end_sample(
                 "-x",
                 bt2_index,
                 "-U",
-                str(fastq),
+                _resolve_input_path(fastq),
             ],
             ["samtools", "view", "-b", "-", "-o", str(unsorted_bam)],
         ],
@@ -213,20 +230,23 @@ def map_single_end_sample(
         stdout=subprocess.PIPE,
         check=True,
     ).stdout
-    clipped = subprocess.run(
+    all_alignments = subprocess.run(
         ["samtools", "view", str(unsorted_bam)],
         cwd=workdir,
         stdout=subprocess.PIPE,
         check=True,
     ).stdout
+    clipped_rows = _filter_clipped_sam_rows(all_alignments)
     unmapped = subprocess.run(
-        ["samtools", "view", "-f", "4", str(unsorted_bam)],
+        ["samtools", "view", "-b", "-f", "4", str(unsorted_bam)],
         cwd=workdir,
         stdout=subprocess.PIPE,
         check=True,
     ).stdout
 
-    umap_fastq.write_bytes(_samtools_bam2fq(header + clipped, workdir) + _samtools_bam2fq(unmapped, workdir))
+    clipped_fastq = _samtools_bam2fq(header + clipped_rows, workdir)
+    unmapped_fastq = _samtools_bam2fq(unmapped, workdir)
+    umap_fastq.write_bytes(clipped_fastq + unmapped_fastq)
 
     _run_pipeline(
         [
