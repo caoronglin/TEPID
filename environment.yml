@@ -16,7 +16,7 @@ dependencies:
   - pytest=9.0.3
   - samblaster
   - samtools
-  - snakemake
+  - snakemake=9.21.0
   - sra-tools
   - kingfisher
   - yaha

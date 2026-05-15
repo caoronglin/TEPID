@@ -14,3 +14,5 @@ __pycache__/
 .pytest_cache/
 .ruff_cache/
 .venv/
+.snakemake/
+config.snakemake.yaml

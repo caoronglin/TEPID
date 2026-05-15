@@ -17,11 +17,11 @@ LTR_PIPELINE_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-ltr-pipeline"
 TEPID_MAP_PY = PROJECT_ROOT / "Scripts" / "tepid-map"
 TEPID_MAP_SE_PY = PROJECT_ROOT / "Scripts" / "tepid-map-se"
 PYPROJECT = PROJECT_ROOT / "pyproject.toml"
+SETUP_PY = PROJECT_ROOT / "setup.py"
 CI_WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "ci.yml"
 RELEASE_WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "release.yml"
 ENVIRONMENT_YAML = PROJECT_ROOT / "environment.yml"
 EXAMPLE_CONFIG = PROJECT_ROOT / "config.snakemake.example.yaml"
-LOCAL_CONFIG = PROJECT_ROOT / "config.snakemake.yaml"
 PY314_CONSTRAINTS = PROJECT_ROOT / "constraints" / "py314.txt"
 
 
@@ -31,11 +31,17 @@ def test_project_metadata_targets_python_314():
     assert 'Programming Language :: Python :: 3.14' in metadata
     assert 'Programming Language :: Python :: 3.12' not in metadata
 
+    if SETUP_PY.exists():
+        setup_text = SETUP_PY.read_text()
+        assert ">=3.14" in setup_text
+        assert ">=3.12" not in setup_text
+        assert "Programming Language :: Python :: 3.12" not in setup_text
+        assert "py312" not in setup_text
+
     ci_text = CI_WORKFLOW.read_text()
     release_text = RELEASE_WORKFLOW.read_text()
     environment_text = ENVIRONMENT_YAML.read_text()
     example_config = EXAMPLE_CONFIG.read_text()
-    local_config = LOCAL_CONFIG.read_text()
     constraints = PY314_CONSTRAINTS.read_text()
 
     assert 'python-version: "3.14"' in ci_text
@@ -50,17 +56,25 @@ def test_project_metadata_targets_python_314():
 
     assert "name: tepid-py314" in environment_text
     assert "python=3.14" in environment_text
+    assert "snakemake=9.21.0" in environment_text
 
     assert "tepid-py314" in example_config
-    assert "tepid-py314" in local_config
     assert "tepid-py312" not in example_config
-    assert "tepid-py312" not in local_config
 
     assert "numpy==2.4.4" in constraints
     assert "pybedtools==0.12.0" in constraints
     assert "pysam==0.23.3" in constraints
     assert "pytest==9.0.3" in constraints
     assert "snakemake==9.21.0" in constraints
+    assert "build==1.5.0" in constraints
+    assert "twine==6.2.0" in constraints
+    assert "pip-audit==2.10.0" in constraints
+
+    assert 'python -m pip install build -c constraints/py314.txt' in ci_text
+    assert 'python -m pip install pip-audit -c constraints/py314.txt' in ci_text
+    assert 'python -m pip install snakemake -c constraints/py314.txt' in ci_text
+    assert 'python -m pip install build -c constraints/py314.txt' in release_text
+    assert 'python -m pip install twine -c constraints/py314.txt' in release_text
 
 
 def test_tepid_discover_dispatches_to_pe(monkeypatch):
