@@ -9,6 +9,8 @@ from typing import Iterable, TextIO
 
 import pysam
 
+from tepid.workflow_io import natural_bed_sort_key
+
 
 LTR_FLAGS = frozenset({69, 101, 117, 133, 165, 181})
 
@@ -28,10 +30,13 @@ def write_flagged_fastq_from_bam(
     flags: Iterable[int] = LTR_FLAGS,
 ) -> int:
     keep_flags = set(flags)
+    if not keep_flags:
+        keep_flags = set(LTR_FLAGS)
     kept = 0
-    with pysam.AlignmentFile(str(bam_path), "rb") as bam, _open_text_output(
-        fastq_path
-    ) as out:
+    with (
+        pysam.AlignmentFile(str(bam_path), "rb") as bam,
+        _open_text_output(fastq_path) as out,
+    ):
         for read in bam.fetch(until_eof=True):
             if read.flag not in keep_flags:
                 continue
@@ -70,7 +75,14 @@ def write_unique_insertions_from_sam(
                 alignments[read.query_name].append(read)
 
     unique = [reads[0] for reads in alignments.values() if len(reads) == 1]
-    unique.sort(key=lambda read: (read.reference_name, read.reference_start, read.reference_end, read.query_name))
+    unique.sort(
+        key=lambda read: (
+            read.reference_name,
+            read.reference_start,
+            read.reference_end,
+            read.query_name,
+        )
+    )
 
     with _open_text_output(bed_path) as bed:
         for read in unique:
@@ -99,35 +111,43 @@ def filter_coverage_counts(
                 continue
             fields = line.rstrip("\n").split("\t")
             if len(fields) <= count_index:
-                continue
+                raise ValueError(
+                    f"{coverage_path}: expected count column {count_column}, got {len(fields)} columns"
+                )
             try:
                 count = int(fields[count_index])
             except ValueError:
-                continue
+                raise ValueError(
+                    f"{coverage_path}: count column {count_column} is not an integer: {fields[count_index]}"
+                )
             if count >= min_count:
                 out.write(line if line.endswith("\n") else line + "\n")
                 kept += 1
     return kept
 
 
-def _bed_sort_key(line: str) -> tuple[str, int, int, str]:
-    fields = line.rstrip("\n").split("\t")
-    start = int(fields[1]) if len(fields) > 1 and fields[1].isdigit() else 0
-    end = int(fields[2]) if len(fields) > 2 and fields[2].isdigit() else 0
-    chrom = fields[0] if fields else ""
-    return chrom, start, end, line
+def _bed_sort_key(
+    line: str,
+) -> tuple[tuple[tuple[int, int | str], ...], int, int, str]:
+    return natural_bed_sort_key(line)
 
 
 def write_paste_sorted(input_path: str | Path, output_path: str | Path) -> int:
     with open(input_path, "r") as infile:
-        rows = [line if line.endswith("\n") else line + "\n" for line in infile if line.strip()]
+        rows = [
+            line if line.endswith("\n") else line + "\n"
+            for line in infile
+            if line.strip()
+        ]
     rows.sort(key=_bed_sort_key)
     with _open_text_output(output_path) as out:
         out.writelines(rows)
     return len(rows)
 
 
-def write_library_summary(flagstat_path: str | Path, output_path: str | Path) -> dict[str, int]:
+def write_library_summary(
+    flagstat_path: str | Path, output_path: str | Path
+) -> dict[str, int]:
     totals = {"total_reads": 0, "mapped_reads": 0}
     with open(flagstat_path, "r") as infile:
         for line in infile:
@@ -187,7 +207,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "unique-insertions":
         write_unique_insertions_from_sam(args.sam, args.bed_out, args.summary_out)
     elif args.command == "filter-coverage":
-        filter_coverage_counts(args.input, args.output, args.min_count, args.count_column)
+        filter_coverage_counts(
+            args.input, args.output, args.min_count, args.count_column
+        )
     elif args.command == "sort-for-paste":
         write_paste_sorted(args.input, args.output)
     elif args.command == "library-summary":
