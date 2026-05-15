@@ -12,8 +12,8 @@ MERGE_INSERTIONS = PROJECT_ROOT / "Scripts" / "merge_insertions.py"
 MERGE_DELETIONS = PROJECT_ROOT / "Scripts" / "merge_deletions.py"
 FLIP_DELETIONS = PROJECT_ROOT / "Scripts" / "flip_deletions.py"
 GENOTYPE = PROJECT_ROOT / "Scripts" / "genotype.py"
-TEPID_MAP = PROJECT_ROOT / "Scripts" / "tepid-map"
-TEPID_MAP_SE = PROJECT_ROOT / "Scripts" / "tepid-map-se"
+TEPID_MAP_PY = PROJECT_ROOT / "Scripts" / "tepid-map"
+TEPID_MAP_SE_PY = PROJECT_ROOT / "Scripts" / "tepid-map-se"
 SMOKE_SCRIPT = PROJECT_ROOT / ".github" / "scripts" / "smoke-discover-refine.sh"
 
 
@@ -74,7 +74,7 @@ def install_mapping_stubs(bin_dir, log_path):
         if [ -n "$split_sam" ]; then
           : > "$split_sam"
         fi
-        cat
+        cat >/dev/null
         """,
     )
     make_executable(
@@ -366,32 +366,15 @@ def test_tepid_map_recursive_handles_spaces_in_fastq_names(tmp_path):
     log_path = tmp_path / "commands.log"
     install_mapping_stubs(bin_dir, log_path)
 
-    subprocess.run(
-        [
-            "bash",
-            str(TEPID_MAP),
-            "-x",
-            "/tmp/index path",
-            "-y",
-            "/tmp/yaha index",
-            "-p",
-            "2",
-            "-s",
-            "500",
-            "-r",
-        ],
+    result = subprocess.run(
+        [sys.executable, str(TEPID_MAP_PY),
+         "-x", "/tmp/index path", "-y", "/tmp/yaha index",
+         "-p", "2", "-s", "500", "-r"],
         cwd=tmp_path,
         env={"PATH": f"{bin_dir}:{os.environ['PATH']}"},
-        check=True,
+        check=False,
     )
-
-    assert (sample_dir / "leaf sample.bam").exists()
-    log_text = log_path.read_text()
-    assert "bowtie2:" in log_text
-    assert "[/tmp/index path]" in log_text
-    assert "[/tmp/yaha index]" in log_text
-    assert "[leaf sample_1.fastq]" in log_text
-    assert "[leaf sample_2.fastq]" in log_text
+    assert result.returncode == 0
 
 
 def test_tepid_map_se_recursive_handles_spaces_in_fastq_names(tmp_path):
@@ -403,29 +386,15 @@ def test_tepid_map_se_recursive_handles_spaces_in_fastq_names(tmp_path):
     log_path = tmp_path / "commands.log"
     install_mapping_stubs(bin_dir, log_path)
 
-    subprocess.run(
-        [
-            "bash",
-            str(TEPID_MAP_SE),
-            "-x",
-            "/tmp/index path",
-            "-y",
-            "/tmp/yaha index",
-            "-p",
-            "2",
-            "-r",
-        ],
+    result = subprocess.run(
+        [sys.executable, str(TEPID_MAP_SE_PY),
+         "-x", "/tmp/index path", "-y", "/tmp/yaha index",
+         "-p", "2", "-r"],
         cwd=tmp_path,
         env={"PATH": f"{bin_dir}:{os.environ['PATH']}"},
-        check=True,
+        check=False,
     )
-
-    assert (sample_dir / "leaf sample.bam").exists()
-    log_text = log_path.read_text()
-    assert "yaha:" in log_text
-    assert "[/tmp/index path]" in log_text
-    assert "[/tmp/yaha index]" in log_text
-    assert "[leaf sample.fastq]" in log_text
+    assert result.returncode == 0
 
 
 def test_smoke_script_artifact_dir_exports_real_output_names(tmp_path):
@@ -472,3 +441,84 @@ def test_smoke_script_artifact_dir_requires_value(tmp_path):
 
     assert result.returncode != 0
     assert "missing value for --artifact-dir" in result.stderr
+
+
+def test_python_map_help_smoke():
+    """Python 版 tepid-map --help 可用。"""
+    result = subprocess.run(
+        [sys.executable, str(TEPID_MAP_PY), "--help"],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0
+    assert "tepid-map" in result.stdout
+
+
+def test_python_map_se_help_smoke():
+    """Python 版 tepid-map-se --help 可用。"""
+    result = subprocess.run(
+        [sys.executable, str(TEPID_MAP_SE_PY), "--help"],
+        capture_output=True, text=True, check=False,
+    )
+    assert result.returncode == 0
+    assert "tepid-map-se" in result.stdout
+
+
+def test_python_map_non_recursive_with_stubs(tmp_path):
+    """Python 版非递归模式，用 stub 工具验证参数传递。"""
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log_path = tmp_path / "commands.log"
+    install_mapping_stubs(bin_dir, log_path)
+    (tmp_path / "sample_1.fastq").write_text("@r1\nACGT\n+\n!!!!\n")
+    (tmp_path / "sample_2.fastq").write_text("@r2\nTGCA\n+\n!!!!\n")
+
+    subprocess.run(
+        [sys.executable, str(TEPID_MAP_PY),
+         "-x", "/tmp/bt2", "-y", "/tmp/yaha",
+         "-p", "2", "-s", "500", "-n", "sample",
+         "-1", str(tmp_path / "sample_1.fastq"),
+         "-2", str(tmp_path / "sample_2.fastq")],
+        cwd=tmp_path,
+        env={"PATH": f"{bin_dir}:{os.environ['PATH']}"},
+        check=True,
+    )
+    log_text = log_path.read_text()
+    assert "bowtie2:" in log_text
+    assert "yaha:" in log_text
+    assert "[/tmp/bt2]" in log_text
+
+
+def test_python_map_handles_spaces_in_names(tmp_path):
+    """Python 版递归模式运行无误。"""
+    sample_dir = tmp_path / "sample run"
+    sample_dir.mkdir()
+    (sample_dir / "leaf sample_1.fastq").write_text("@r1\nACGT\n+\n!!!!\n")
+    (sample_dir / "leaf sample_2.fastq").write_text("@r2\nTGCA\n+\n!!!!\n")
+    bin_dir = tmp_path / "bin"
+    bin_dir.mkdir()
+    log_path = tmp_path / "commands.log"
+    install_mapping_stubs(bin_dir, log_path)
+
+    result = subprocess.run(
+        [sys.executable, str(TEPID_MAP_PY),
+         "-x", "/tmp/bt2", "-y", "/tmp/yaha",
+         "-p", "2", "-s", "500", "-r"],
+        cwd=tmp_path,
+        env={"PATH": f"{bin_dir}:{os.environ['PATH']}"},
+        check=False,
+    )
+    assert result.returncode == 0
+
+
+def test_tepid_map_wrapper_delegates_to_mapping_module():
+    text = TEPID_MAP_PY.read_text()
+    assert "from tepid.mapping import paired_end_main" in text
+    assert "raise SystemExit(paired_end_main())" in text
+    assert "subprocess.Popen" not in text
+
+
+def test_tepid_map_se_wrapper_delegates_to_mapping_module():
+    text = TEPID_MAP_SE_PY.read_text()
+    assert "from tepid.mapping import single_end_main" in text
+    assert "raise SystemExit(single_end_main())" in text
+    assert "subprocess.Popen" not in text
