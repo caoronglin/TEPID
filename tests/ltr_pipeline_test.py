@@ -45,24 +45,6 @@ def test_write_flagged_fastq_from_bam_keeps_ltr_flags(tmp_path):
     )
 
 
-def test_write_flagged_fastq_with_empty_flags_uses_default_legacy_flag_set(tmp_path):
-    bam_path = tmp_path / "ltr_default_flags.bam"
-    fastq_path = tmp_path / "ltr_default_flags.fq"
-    header = {"HD": {"VN": "1.0"}, "SQ": [{"SN": "chr1", "LN": 1000}]}
-    with pysam.AlignmentFile(bam_path, "wb", header=header) as bam:
-        bam.write(_aligned_read("keep69", 69, 10))
-        bam.write(_aligned_read("drop0", 0, 20))
-
-    kept = ltr_pipeline.write_flagged_fastq_from_bam(
-        bam_path,
-        fastq_path,
-        flags=[],
-    )
-
-    assert kept == 1
-    assert fastq_path.read_text() == "@keep69\nACGT\n+\nIIII\n"
-
-
 def test_write_unique_insertions_from_sam_keeps_single_primary_alignment(tmp_path):
     sam_path = tmp_path / "sample.sam"
     bed_path = tmp_path / "sample-vs-LTRinsertion_unique.bed"
@@ -100,6 +82,14 @@ def test_filter_coverage_counts_rejects_missing_count_column(tmp_path):
     coverage.write_text("chr1\t0\t100\n")
     out = tmp_path / "out.bed"
     with pytest.raises(ValueError, match="expected count column 4"):
+        ltr_pipeline.filter_coverage_counts(coverage, out, min_count=2, count_column=4)
+
+
+def test_filter_coverage_counts_rejects_non_integer_count(tmp_path):
+    coverage = tmp_path / "coverage.bed"
+    coverage.write_text("chr1\t0\t100\tNA\n")
+    out = tmp_path / "out.bed"
+    with pytest.raises(ValueError, match="count column 4 is not an integer"):
         ltr_pipeline.filter_coverage_counts(coverage, out, min_count=2, count_column=4)
 
 

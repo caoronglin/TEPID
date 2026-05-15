@@ -30,8 +30,6 @@ def write_flagged_fastq_from_bam(
     flags: Iterable[int] = LTR_FLAGS,
 ) -> int:
     keep_flags = set(flags)
-    if not keep_flags:
-        keep_flags = set(LTR_FLAGS)
     kept = 0
     with (
         pysam.AlignmentFile(str(bam_path), "rb") as bam,
