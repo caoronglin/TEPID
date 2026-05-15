@@ -4,6 +4,8 @@ import runpy
 import subprocess
 import sys
 
+import pytest
+
 from tepid import tepid
 
 from tests.helpers import ANNOTATION, PROJECT_ROOT
@@ -11,10 +13,17 @@ from tests.helpers import ANNOTATION, PROJECT_ROOT
 
 DISCOVER_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-discover"
 REFINE_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-refine"
-MAP_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-map"
-MAP_SE_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-map-se"
 LTR_PIPELINE_SCRIPT = PROJECT_ROOT / "Scripts" / "tepid-ltr-pipeline"
-SETUP_SCRIPT = PROJECT_ROOT / "setup.py"
+TEPID_MAP_PY = PROJECT_ROOT / "Scripts" / "tepid-map"
+TEPID_MAP_SE_PY = PROJECT_ROOT / "Scripts" / "tepid-map-se"
+PYPROJECT = PROJECT_ROOT / "pyproject.toml"
+
+
+def test_project_metadata_targets_python_314():
+    metadata = (PROJECT_ROOT / "pyproject.toml").read_text()
+    assert 'requires-python = ">=3.14"' in metadata
+    assert 'Programming Language :: Python :: 3.14' in metadata
+    assert 'Programming Language :: Python :: 3.12' not in metadata
 
 
 def test_tepid_discover_dispatches_to_pe(monkeypatch):
@@ -46,7 +55,10 @@ def test_tepid_discover_dispatches_to_pe(monkeypatch):
         ],
     )
 
-    runpy.run_path(str(DISCOVER_SCRIPT), run_name="__main__")
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(DISCOVER_SCRIPT), run_name="__main__")
+
+    assert exc.value.code == 0
 
     assert called["mode"] == "pe"
     assert called["mask"] == ""
@@ -86,7 +98,10 @@ def test_tepid_discover_dispatches_to_se_and_expands_mask(tmp_path, monkeypatch)
         ],
     )
 
-    runpy.run_path(str(DISCOVER_SCRIPT), run_name="__main__")
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(DISCOVER_SCRIPT), run_name="__main__")
+
+    assert exc.value.code == 0
 
     assert called["mode"] == "se"
     assert called["mask"] == "chrM,chrC,chrPt"
@@ -142,32 +157,22 @@ def test_cli_help_and_version_smoke():
 
 
 def test_map_scripts_usage_smoke():
-    for script in (MAP_SCRIPT, MAP_SE_SCRIPT):
-        no_args = subprocess.run(
-            ["bash", str(script)],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
+    """映射脚本功能测试（Python 版）。"""
+    for script in (TEPID_MAP_PY, TEPID_MAP_SE_PY):
+        # --help
         help_result = subprocess.run(
-            ["bash", str(script), "-h"],
-            capture_output=True,
-            text=True,
-            check=False,
+            [sys.executable, str(script), "--help"],
+            capture_output=True, text=True, check=False,
         )
-        bad_option = subprocess.run(
-            ["bash", str(script), "-Q"],
-            capture_output=True,
-            text=True,
-            check=False,
-        )
-
-        assert no_args.returncode == 1
-        assert "show help and exit" in no_args.stdout
         assert help_result.returncode == 0
-        assert "show help and exit" in help_result.stdout
-        assert bad_option.returncode == 1
-        assert "illegal option" in bad_option.stderr
+        assert "tepid-map" in help_result.stdout
+        # 必需参数校验 → 非零退出
+        missing_args = subprocess.run(
+            [sys.executable, str(script), "-x", "/tmp/x", "-y", "/tmp/y"],
+            capture_output=True, text=True, check=False,
+        )
+        assert missing_args.returncode != 0
+        assert "error" in missing_args.stderr
 
 
 def test_ltr_pipeline_cli_help_smoke():
@@ -182,5 +187,62 @@ def test_ltr_pipeline_cli_help_smoke():
     assert "TEPID LTR helper pipeline commands" in result.stdout
 
 
-def test_setup_declares_ltr_pipeline_script():
-    assert '"Scripts/tepid-ltr-pipeline"' in SETUP_SCRIPT.read_text()
+def test_pyproject_declares_ltr_pipeline_script():
+    pyproject_text = PYPROJECT.read_text()
+    assert 'tepid-ltr-pipeline = "tepid.ltr_pipeline:main"' in pyproject_text
+
+
+def test_pyproject_declares_console_scripts_for_core_entrypoints():
+    pyproject_text = PYPROJECT.read_text()
+
+    assert "tepid-discover" in pyproject_text
+    assert "tepid-refine" in pyproject_text
+    assert "tepid-ltr-pipeline" in pyproject_text
+    assert "[project.scripts]" in pyproject_text
+
+
+def test_console_entrypoint_module_exists_and_exports_main_functions():
+    from tepid import cli
+
+    assert hasattr(cli, "discover_main")
+    assert hasattr(cli, "refine_main")
+
+
+def test_discover_script_delegates_to_package_cli(monkeypatch):
+    from tepid import cli
+
+    called = {"ok": False}
+
+    def fake_discover_main(argv=None):
+        called["ok"] = True
+        return 0
+
+    monkeypatch.setattr(cli, "discover_main", fake_discover_main)
+    monkeypatch.setattr(sys, "argv", [str(DISCOVER_SCRIPT)])
+
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(DISCOVER_SCRIPT), run_name="__main__")
+
+    assert exc.value.code == 0
+
+    assert called["ok"] is True
+
+
+def test_refine_script_delegates_to_package_cli(monkeypatch):
+    from tepid import cli
+
+    called = {"ok": False}
+
+    def fake_refine_main(argv=None):
+        called["ok"] = True
+        return 0
+
+    monkeypatch.setattr(cli, "refine_main", fake_refine_main)
+    monkeypatch.setattr(sys, "argv", [str(REFINE_SCRIPT)])
+
+    with pytest.raises(SystemExit) as exc:
+        runpy.run_path(str(REFINE_SCRIPT), run_name="__main__")
+
+    assert exc.value.code == 0
+
+    assert called["ok"] is True

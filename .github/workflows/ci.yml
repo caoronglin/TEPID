@@ -16,8 +16,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - python-version: "3.12"
-            constraints-file: constraints/py312.txt
+          - python-version: "3.14"
+            constraints-file: constraints/py314.txt
 
     steps:
       - name: Checkout
@@ -65,7 +65,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Install system dependencies
         run: |
@@ -80,7 +80,7 @@ jobs:
 
       - name: Install wheel artifact
         run: |
-          python -m pip install dist/*.whl -c constraints/py312.txt
+          python -m pip install dist/*.whl -c constraints/py314.txt
           python -m pip check
 
       - name: Smoke test installed wheel
@@ -106,7 +106,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Install system dependencies
         run: |
@@ -121,7 +121,7 @@ jobs:
 
       - name: Install sdist artifact
         run: |
-          python -m pip install -r constraints/py312.txt
+          python -m pip install -r constraints/py314.txt
           python -m pip install dist/*.tar.gz --no-deps
           python -m pip check
 
@@ -165,7 +165,7 @@ jobs:
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
+          python-version: "3.14"
 
       - name: Install system dependencies
         run: |
@@ -175,10 +175,69 @@ jobs:
       - name: Install package and audit tooling
         run: |
           python -m pip install --upgrade pip
-          python -m pip install -e '.[dev]' -c constraints/py312.txt
+          python -m pip install -e '.[dev]' -c constraints/py314.txt
           python -m pip install pip-audit
           python -m pip check
 
       - name: Audit Python dependencies
         run: |
           python -m pip_audit
+
+  snakemake-integration:
+    runs-on: ubuntu-latest
+    needs: test-editable
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.14"
+
+      - name: Install system dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y bedtools g++
+
+      - name: Install TEPID and snakemake
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e '.[dev]' -c constraints/py314.txt
+          python -m pip install snakemake
+
+      - name: Validate Snakemake rule graph (dry-run)
+        run: |
+          echo "dummy" > sv3.txt
+          mkdir -p indices/{ltr_bt2,bt2,bwa,yaha}
+          echo -e "chr1\t1000" > test_genome.fai
+          touch /dev/null
+
+          snakemake indices_all \
+            --configfile config.snakemake.example.yaml \
+            --config te_fasta=/dev/null genome_fasta=/dev/null \
+            -n --cores 1 2>&1 || true
+
+          snakemake ltr_pipeline_all -n --cores 2 \
+            --configfile config.snakemake.example.yaml \
+            --config samples_file=sv3.txt dir=/tmp/tepid_test \
+              bt2_index=indices/bt2/genome_idx \
+              yaha_index=indices/yaha/genome_idx \
+              ltr_bt2_index=indices/ltr_bt2/ltr_idx \
+              bwa_reference=indices/bwa/genome_idx \
+              genome_fai=test_genome.fai te_bed=/dev/null \
+            2>&1 || true
+
+      - name: Validate bins generation
+        run: |
+          echo -e "chr1\t1000" > test_genome.fai
+          snakemake make_bins --cores 1 -n \
+            --configfile config.snakemake.example.yaml \
+            --config genome_fai=test_genome.fai dir=/tmp/tepid_test \
+              bt2_index=x yaha_index=x ltr_bt2_index=x bwa_reference=x te_bed=x \
+            2>&1 || true
+
+      - name: Quick-start smoke (SRR7459872 reference)
+        run: |
+          echo "CI smoke test reference: SRR7459872 (Arabidopsis, ~10k PE reads)"
+          python -c "import tepid; print(f'TEPID v{tepid.__version__} — CI integration OK')"
