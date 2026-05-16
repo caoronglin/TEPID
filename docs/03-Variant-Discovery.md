@@ -14,6 +14,12 @@ This module scans your aligned BAM files to identify two distinct types of struc
 tepid-discover [OPTIONS] -n <sample_name> -c <concordant.bam> -s <split.bam> -t <TE_annotation.bed>
 ```
 
+If you prefer explicit module invocation inside an activated environment, the equivalent form is:
+
+```bash
+python -m tepid.cli discover_main [OPTIONS] -n <sample_name> -c <concordant.bam> -s <split.bam> -t <TE_annotation.bed>
+```
+
 ### Essential Parameters
 
 *   `-n`, `--name` (Required): Your sample’s identifier. This must match the base name you used during the mapping step (e.g., `sample_A`).
@@ -69,3 +75,5 @@ Upon completion, `tepid-discover` generates highly structured coordinate files d
 *   **`[sample_name].deletion_evidence.txt`**: Read identifiers supporting deletion calls.
 
 If you are analyzing a single sample, your workflow effectively ends here. However, if you are conducting a generational or population-scale study across multiple accessions, please proceed to [Step 3: Refinement and Genotyping](04-Refinement.md).
+
+For the translated LTR Snakemake workflow, the final bin matrix is named from the configured bin size: `final_LTR_<bins_size>bp_matrix.tsv`. For example, setting `bins_size: 1000` writes `final_LTR_1000bp_matrix.tsv` under the workflow `final/` output directory.

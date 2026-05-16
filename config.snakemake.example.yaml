@@ -25,6 +25,7 @@ reference_sample: B73
 te_bed: path/to/te_annotation.bed
 
 # ---- Bins ----
+# The final matrix will be named final_LTR_<bins_size>bp_matrix.tsv.
 bins_size: 100
 bins_bed: bins/genome_100bp.bed
 min_ltr_bin_count: 2

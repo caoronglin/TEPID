@@ -1,7 +1,7 @@
 # 🧬 TEPID
 **Transposable Element Polymorphism Identification**
 
-[![Python Versions](https://img.shields.io/badge/Python-3.12%2B-blue)](https://www.python.org/)
+[![Python Versions](https://img.shields.io/badge/Python-3.14-blue)](https://www.python.org/)
 [![License](https://img.shields.io/github/license/caoronglin/TEPID)](LICENSE)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/caoronglin/TEPID/ci.yml?branch=master)](https://github.com/caoronglin/TEPID/actions/workflows/ci.yml)
 
@@ -9,7 +9,24 @@ TEPID is a highly optimized, dual-mapping pipeline designed to identify structur
 
 By leveraging both concordant mapping (`bowtie2`) and split-read mapping (`yaha`), TEPID constructs a highly accurate map of TE presence/absence variations across single genomes or large-scale population studies.
 
-TEPID supports Python 3.12+ and is validated in CI on Python 3.12.
+TEPID supports Python 3.14 and is validated in CI on Python 3.14.
+
+---
+
+## 🧰 What TEPID Can Do
+
+| Capability | Command | Description |
+|------------|---------|-------------|
+| **Paired-End Read Mapping** | `tepid-map` | Align PE FASTQ with bowtie2 + split-read mapping with yaha, output BAM + split BAM |
+| **Single-End Read Mapping** | `tepid-map-se` | Same as above for SE data |
+| **TE Variant Discovery** | `tepid-discover` | Identify novel TE insertions + reference TE deletions from mapped reads |
+| **Population Refinement** | `tepid-refine` | Cross-sample validation of TE calls across a population cohort |
+| **Insertion Merging** | `merge_insertions.py` | Collapse identical TE insertions across multiple samples |
+| **Deletion Merging** | `merge_deletions.py` | Collapse identical TE deletions across multiple samples |
+| **Deletion Flipping** | `flip_deletions.py` | Invert deletion calls to presence/absence matrix |
+| **Genotype Matrix** | `genotype.py` | Generate final TE presence/absence matrix for population studies |
+| **LTR Insertion Pipeline** | `tepid-ltr-pipeline` | End-to-end LTR insertion analysis: flag extraction, unique insertion detection, coverage binning |
+| **Snakemake Batch Workflow** | `snakemake ltr_pipeline_all` | Run entire LTR pipeline in parallel across N samples with automatic scheduling |
 
 ---
 
@@ -46,14 +63,15 @@ Ensure you have the [required mapping tools](docs/01-Installation.md) (`bowtie2`
 git clone git@github.com:caoronglin/TEPID.git
 cd TEPID
 
-# 2. Create a reproducible Python 3.12 environment
+# 2. Create a reproducible Python 3.14 environment
 mamba env create -f environment.yml
 
-# 3. Install TEPID and its test dependencies
-mamba run -n tepid-py312 python -m pip install -e '.[dev]' -c constraints/py312.txt
+# 3. Install TEPID (editable, with dev dependencies)
+mamba run -n tepid-py314 python -m pip install -e '.[dev]' -c constraints/py314.txt
 
-# 4. Run the automated test suite
-mamba run -n tepid-py312 python -m pytest tests -q
+# 4. Run the validation commands
+python -m compileall tepid Scripts tests
+python -m pytest tests -q
 ```
 
 ---
@@ -78,7 +96,9 @@ The translated LTR insertion workflow replaces the historical `mkfifo` shell dri
 snakemake ltr_pipeline_all --configfile config.snakemake.example.yaml --cores <THREAD_NUM>
 ```
 
-The default configuration uses the supplied SRA Toolkit, LTR Bowtie2 index, BWA reference, and `Sv_A10-1NCBIv2-chr-leng_1kb.bed` bins.
+The default configuration uses the supplied SRA Toolkit, LTR Bowtie2 index, BWA reference, and `Sv_A10-1NCBIv2-chr-leng_100bp.bed` bins while preserving the historical `per10kb` paste-output names.
+
+The final LTR matrix name follows the configured bin size: `final_LTR_<bins_size>bp_matrix.tsv`. For example, `bins_size: 1000` produces `final_LTR_1000bp_matrix.tsv`.
 
 ---
 
