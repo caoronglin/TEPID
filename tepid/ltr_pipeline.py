@@ -25,6 +25,15 @@ def _open_text_output(path: str | Path) -> TextIO:
     return open(path, "w")
 
 
+def _check_existing_file(path: str | Path, label: str) -> Path:
+    candidate = Path(path)
+    if not candidate.exists():
+        raise ValidationError(f"{label} does not exist: {candidate}")
+    if not candidate.is_file():
+        raise ValidationError(f"{label} is not a file: {candidate}")
+    return candidate
+
+
 def write_flagged_fastq_from_bam(
     bam_path: str | Path,
     fastq_path: str | Path,
@@ -214,7 +223,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.input, args.output, args.min_count, args.count_column
             )
         elif args.command == "sort-for-paste":
-            check_nonempty_file(args.input, "BED input")
+            _check_existing_file(args.input, "BED input")
             write_paste_sorted(args.input, args.output)
         elif args.command == "library-summary":
             check_nonempty_file(args.flagstat, "flagstat file")

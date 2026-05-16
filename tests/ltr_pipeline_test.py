@@ -139,6 +139,20 @@ def test_sort_for_paste_cli_rejects_missing_input(tmp_path, capsys):
     assert "does not exist" in capsys.readouterr().err
 
 
+def test_sort_for_paste_cli_allows_empty_input(tmp_path):
+    empty = tmp_path / "empty.bed"
+    empty.write_text("")
+    out = tmp_path / "out.bed"
+
+    result = ltr_pipeline.main(
+        ["sort-for-paste", "--input", str(empty), "--output", str(out)]
+    )
+
+    assert result == 0
+    assert out.exists()
+    assert out.read_text() == ""
+
+
 def test_write_library_summary_extracts_flagstat_totals(tmp_path):
     flagstat = tmp_path / "sample-library.txt"
     summary = tmp_path / "sample-library_change.txt"
