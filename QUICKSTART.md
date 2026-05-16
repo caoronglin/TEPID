@@ -11,21 +11,22 @@ mamba run -n tepid-py314 python -m pip install -e '.[dev]' -c constraints/py314.
 
 ## Step 1: 构建索引
 
-编辑 `config.index.yaml`，填入 TE 序列和基因组 FASTA 路径：
+编辑你的 Snakemake 配置文件（例如复制并修改 `config.snakemake.example.yaml`），填入 TE 序列和基因组 FASTA 路径：
 
 ```yaml
 te_fasta: data/my_te_consensus.fa
 genome_fasta: data/my_genome.fa
 outdir: indices
-threads: 8
+index_threads: 8
 ```
 
 ```bash
-mamba run -n tepid-py314 snakemake -s workflows/Snakefile_index \
-    --configfile config.index.yaml --cores 8
+mamba run -n tepid-py314 snakemake indices_all \
+    --configfile config.snakemake.example.yaml --cores 8
 ```
 
 产出 `indices/` 下四个索引：`bt2/`、`yaha/`、`ltr_bt2/`、`bwa/`。
+如果已经准备好索引，也可以直接配置路径后运行后面的 `ltr_pipeline_all`。
 
 ## Step 2: 生成 bins
 
@@ -69,8 +70,8 @@ mamba run -n tepid-py314 snakemake checkpoint_mapping   --cores 16
 mamba run -n tepid-py314 snakemake checkpoint_remap     --cores 16
 mamba run -n tepid-py314 snakemake ltr_pipeline_all     --cores 16
 
-# 或一次性全跑
-mamba run -n tepid-py314 snakemake --cores 32
+# 或一次性全跑 LTR workflow
+mamba run -n tepid-py314 snakemake ltr_pipeline_all --configfile config.snakemake.example.yaml --cores 32
 ```
 
 ## Step 5: 查看结果
@@ -81,7 +82,8 @@ head output/02_LTR-bed/SRR12345678-vs-LTRinsertion_unique.bed
 
 # 最终 bin 矩阵（GWAS 输入）。文件名随 bins_size 改变：
 # bins_size: 1000 时为 final_LTR_1000bp_matrix.tsv
-head output/final/final_LTR_<bins_size>bp_matrix.tsv
+# 默认示例 bins_size: 100 时为 final_LTR_100bp_matrix.tsv
+head output/final/final_LTR_100bp_matrix.tsv
 
 # 群体基因型矩阵（需额外跑 cohort 规则）
 head output/cohort/genotype_insertions.tsv
@@ -90,13 +92,11 @@ head output/cohort/genotype_insertions.tsv
 ## 单样本 TE 发现流程（非 LTR）
 
 ```bash
-# 映射（Python 版，推荐）
-python scripts/tepid_map.py -x indices/bt2/genome_idx -y indices/yaha/genome_idx \
+# 映射（安装后使用 tepid-map；源码树中也可用 Scripts/tepid-map）
+tepid-map -x indices/bt2/genome_idx -y indices/yaha/genome_idx \
     -p 16 -s 500 -n S1 -1 S1_1.fastq.gz -2 S1_2.fastq.gz
 
-# 或使用传统 Bash 脚本
-# tepid-map -x indices/bt2/genome_idx -y indices/yaha/genome_idx \
-#     -p 16 -s 500 -n S1 -1 S1_1.fastq.gz -2 S1_2.fastq.gz
+# 单端 reads 使用 tepid-map-se（源码树中为 Scripts/tepid-map-se）
 
 # 发现
 tepid-discover -n S1 -c S1.bam -s S1.split.bam \

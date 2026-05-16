@@ -5,9 +5,9 @@
 [![License](https://img.shields.io/github/license/caoronglin/TEPID)](LICENSE)
 [![Build Status](https://img.shields.io/github/actions/workflow/status/caoronglin/TEPID/ci.yml?branch=master)](https://github.com/caoronglin/TEPID/actions/workflows/ci.yml)
 
-TEPID is a highly optimized, dual-mapping pipeline designed to identify structural variants—specifically novel transposable element (TE) insertions and reference TE deletions—from Illumina sequencing reads.
+TEPID is a dual-mapping pipeline designed to identify structural variants—specifically novel transposable element (TE) insertions and reference TE deletions—from Illumina sequencing reads.
 
-By leveraging both concordant mapping (`bowtie2`) and split-read mapping (`yaha`), TEPID constructs a highly accurate map of TE presence/absence variations across single genomes or large-scale population studies.
+By using both concordant mapping (`bowtie2`) and split-read mapping (`yaha`), TEPID builds a TE presence/absence variation map for single genomes or population studies.
 
 TEPID supports Python 3.14 and is validated in CI on Python 3.14.
 
@@ -70,15 +70,15 @@ mamba env create -f environment.yml
 mamba run -n tepid-py314 python -m pip install -e '.[dev]' -c constraints/py314.txt
 
 # 4. Run the validation commands
-python -m compileall tepid Scripts tests
-python -m pytest tests -q
+mamba run -n tepid-py314 python -m compileall tepid Scripts tests
+mamba run -n tepid-py314 python -m pytest tests -q
 ```
 
 ---
 
 ## 📚 Documentation Hub
 
-We've completely refactored our documentation into a comprehensive, step-by-step Wiki guide. Whether you're running a single sample or analyzing a multi-generational pedigree, start here:
+The documentation is organized as a step-by-step guide. Whether you're running a single sample or analyzing a multi-generational pedigree, start here:
 
 1. **[Installation & Dependencies](docs/01-Installation.md)** — Setting up your environment.
 2. **[Step 1: Read Mapping](docs/02-Mapping.md)** — Aligning Paired-end and Single-end FASTQ data.
@@ -96,18 +96,18 @@ The translated LTR insertion workflow replaces the historical `mkfifo` shell dri
 snakemake ltr_pipeline_all --configfile config.snakemake.example.yaml --cores <THREAD_NUM>
 ```
 
-The default configuration uses the supplied SRA Toolkit, LTR Bowtie2 index, BWA reference, and `Sv_A10-1NCBIv2-chr-leng_100bp.bed` bins while preserving the historical `per10kb` paste-output names.
+The workflow uses `kingfisher` to download SRA/ENA reads. Configure the LTR Bowtie2 index and BWA reference in your config, and provide or generate the bins BED such as `bins/genome_100bp.bed`; the workflow preserves the historical `per10kb` paste-output names.
 
 The final LTR matrix name follows the configured bin size: `final_LTR_<bins_size>bp_matrix.tsv`. For example, `bins_size: 1000` produces `final_LTR_1000bp_matrix.tsv`.
 
 ---
 
 ## 🔬 Ideal Input Data
-For the highest quality TE presence/absence calls, we strongly recommend:
+For reliable TE presence/absence calls, we recommend:
 *   **Deep Sequencing Coverage:** `>20x`
 *   **Long Reads:** `100 bp` or greater
 *   A high-quality reference genome assembly.
-*   A meticulously curated TE annotation BED file (see [Variant Discovery](docs/03-Variant-Discovery.md) for strict format requirements).
+*   A curated TE annotation BED file (see [Variant Discovery](docs/03-Variant-Discovery.md) for format requirements).
 
 ---
 

@@ -1,6 +1,6 @@
 # 🛠️ Installation & Dependencies
 
-Welcome to **TEPID**, a high-performance toolset for identifying Transposable Element (TE) polymorphisms from Illumina sequencing reads. This guide will walk you through the necessary dependencies and the installation process to get your environment ready for large-scale genome analysis.
+Welcome to **TEPID**, a toolset for identifying Transposable Element (TE) polymorphisms from Illumina sequencing reads. This guide covers the dependencies and installation steps needed to prepare your environment.
 
 ---
 
@@ -46,7 +46,7 @@ mamba env create -f environment.yml
 If you prefer not to use the checked-in environment file, the equivalent manual command is:
 
 ```bash
-mamba create -n tepid-py314 python=3.14 gxx_linux-64 bedtools bowtie2 bwa samblaster samtools snakemake sra-tools yaha -y
+mamba create -n tepid-py314 python=3.14 gxx_linux-64 bedtools bowtie2 bwa kingfisher samblaster samtools snakemake sra-tools yaha -y
 ```
 
 This avoids a common failure mode where `pybedtools` falls back to a source build and needs a C++ compiler, or where `bedtools` is installed on the host machine but not visible on the active environment `PATH`.
@@ -95,6 +95,6 @@ If you are testing shell entrypoints, run ShellCheck as an optional extra when i
 shellcheck .github/scripts/*.sh Scripts/tepid-map Scripts/tepid-map-se
 ```
 
-*If the tests pass without errors, your TEPID environment is fully operational! Proceed to the [Mapping Guide](02-Mapping.md) to start analyzing your data.*
+*If the tests pass without errors, proceed to the [Mapping Guide](02-Mapping.md) to start analyzing your data.*
 
 For contributor-specific workflow notes such as editable installs, release checks, and BAM preprocessing behavior, see [`CONTRIBUTING.md`](../CONTRIBUTING.md).
