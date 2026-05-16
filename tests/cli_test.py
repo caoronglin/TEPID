@@ -31,12 +31,7 @@ def test_project_metadata_targets_python_314():
     assert 'Programming Language :: Python :: 3.14' in metadata
     assert 'Programming Language :: Python :: 3.12' not in metadata
 
-    if SETUP_PY.exists():
-        setup_text = SETUP_PY.read_text()
-        assert ">=3.14" in setup_text
-        assert ">=3.12" not in setup_text
-        assert "Programming Language :: Python :: 3.12" not in setup_text
-        assert "py312" not in setup_text
+    assert not SETUP_PY.exists(), "legacy setup.py must not shadow pyproject metadata"
 
     ci_text = CI_WORKFLOW.read_text()
     release_text = RELEASE_WORKFLOW.read_text()
@@ -75,6 +70,18 @@ def test_project_metadata_targets_python_314():
     assert 'python -m pip install snakemake -c constraints/py314.txt' in ci_text
     assert 'python -m pip install build -c constraints/py314.txt' in release_text
     assert 'python -m pip install twine -c constraints/py314.txt' in release_text
+
+    for workflow_text, workflow_name in (
+        (ci_text, "ci.yml"),
+        (release_text, "release.yml"),
+    ):
+        for package in ("build", "twine", "pip-audit", "snakemake"):
+            install_command = f"python -m pip install {package}"
+            if install_command in workflow_text:
+                constrained_command = f"{install_command} -c constraints/py314.txt"
+                assert constrained_command in workflow_text, (
+                    f"{workflow_name} must install {package} with py314 constraints"
+                )
 
 
 def test_tepid_discover_dispatches_to_pe(monkeypatch):
