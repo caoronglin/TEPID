@@ -115,6 +115,55 @@ def test_filter_coverage_cli_reports_bad_count_column(tmp_path, capsys):
     assert "count column 4 is not an integer" in capsys.readouterr().err
 
 
+def test_preflight_validates_core_inputs(tmp_path, capsys):
+    fastq = tmp_path / "reads.fq"
+    bins = tmp_path / "bins.bed"
+    te = tmp_path / "te.bed"
+    fastq.write_text("@read1\nACGT\n+\nIIII\n")
+    bins.write_text("chr1\t0\t1000\n")
+    te.write_text("chr1\t10\t20\tLTR\t0\t+\tfamily\n")
+
+    result = ltr_pipeline.main(
+        [
+            "preflight",
+            "--fastq",
+            str(fastq),
+            "--bins-bed",
+            str(bins),
+            "--te-bed",
+            str(te),
+        ]
+    )
+
+    assert result == 0
+    assert "preflight ok" in capsys.readouterr().out
+
+
+def test_preflight_rejects_bad_te_annotation(tmp_path, capsys):
+    fastq = tmp_path / "reads.fq"
+    bins = tmp_path / "bins.bed"
+    te = tmp_path / "te.bed"
+    fastq.write_text("@read1\nACGT\n+\nIIII\n")
+    bins.write_text("chr1\t0\t1000\n")
+    te.write_text("chr1\t10\t20\tLTR\n")
+
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(
+            [
+                "preflight",
+                "--fastq",
+                str(fastq),
+                "--bins-bed",
+                str(bins),
+                "--te-bed",
+                str(te),
+            ]
+        )
+
+    assert excinfo.value.code == 2
+    assert "expected 7 tab-separated columns" in capsys.readouterr().err
+
+
 def test_write_paste_sorted_orders_by_genomic_coordinates(tmp_path):
     unsorted = tmp_path / "per10kb.bed"
     sorted_out = tmp_path / "per10kb-for_paste.txt"

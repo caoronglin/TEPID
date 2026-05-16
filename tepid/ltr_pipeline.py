@@ -9,7 +9,7 @@ from typing import Iterable, TextIO
 
 import pysam
 
-from tepid.validation import ValidationError, check_nonempty_file
+from tepid.validation import ValidationError, check_nonempty_file, check_te_annotation_columns
 from tepid.workflow_io import natural_bed_sort_key
 
 
@@ -203,6 +203,11 @@ def build_parser() -> argparse.ArgumentParser:
     library.add_argument("--flagstat", required=True)
     library.add_argument("--output", required=True)
 
+    preflight = subcommands.add_parser("preflight")
+    preflight.add_argument("--fastq", action="append", default=[])
+    preflight.add_argument("--bins-bed")
+    preflight.add_argument("--te-bed")
+
     return parser
 
 
@@ -228,6 +233,14 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "library-summary":
             check_nonempty_file(args.flagstat, "flagstat file")
             write_library_summary(args.flagstat, args.output)
+        elif args.command == "preflight":
+            for fastq in args.fastq:
+                check_nonempty_file(fastq, "FASTQ")
+            if args.bins_bed:
+                check_nonempty_file(args.bins_bed, "bin BED")
+            if args.te_bed:
+                check_te_annotation_columns(args.te_bed)
+            print("preflight ok")
         else:
             parser.error(f"unknown command: {args.command}")
     except (ValidationError, ValueError) as exc:
