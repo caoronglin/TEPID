@@ -32,7 +32,7 @@ tepid-discover [OPTIONS] -n <sample_name> -c <concordant.bam> -s <split.bam> -t 
 
 ## 🧬 TE Annotation Format (Critical)
 
-For TEPID to contextualize its discoveries, it relies entirely on the structural integrity of your TE annotation file (`-t`). We have bundled Several verified annotations within the repository:
+For TEPID to contextualize its discoveries, it relies entirely on the structural integrity of your TE annotation file (`-t`). We have bundled several verified annotations within the repository:
 
 *   *Arabidopsis thaliana* (TAIR9 & TAIR10)
 *   *Brachypodium distachyon*
@@ -63,10 +63,10 @@ chr1    23094   23200   +       AT1TE69285      LTR/Copia       Gypsy
 
 Upon completion, `tepid-discover` generates coordinate and evidence files for your structural variants:
 
-*   **`[sample_name].insertions.bed`**: Novel TE insertions absent from the reference.
-*   **`[sample_name].deletions.bed`**: Annotated reference TEs absent in the sample.
-*   **`[sample_name].insertion_evidence.txt`**: Read identifiers supporting insertion calls (useful for manual visualization in IGV).
-*   **`[sample_name].deletion_evidence.txt`**: Read identifiers supporting deletion calls.
+*   **`insertions_<sample>.bed`**: Novel TE insertions absent from the reference.
+*   **`deletions_<sample>.bed`**: Annotated reference TEs absent in the sample.
+*   **`insertion_reads_<sample>.txt`**: Read identifiers supporting insertion calls (useful for manual visualization in IGV).
+*   **`deletion_reads_<sample>.txt`**: Read identifiers supporting deletion calls.
 
 If you are analyzing a single sample, your workflow effectively ends here. However, if you are conducting a generational or population-scale study across multiple accessions, please proceed to [Step 3: Refinement and Genotyping](04-Refinement.md).
 

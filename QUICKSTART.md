@@ -65,10 +65,10 @@ te_bed: data/my_te_annotation.bed
 
 ```bash
 # 分阶段跑（推荐，支持断点续跑）
-mamba run -n tepid-py314 snakemake checkpoint_download  --cores 16
-mamba run -n tepid-py314 snakemake checkpoint_mapping   --cores 16
-mamba run -n tepid-py314 snakemake checkpoint_remap     --cores 16
-mamba run -n tepid-py314 snakemake ltr_pipeline_all     --cores 16
+mamba run -n tepid-py314 snakemake checkpoint_download --configfile config.snakemake.example.yaml --cores 16
+mamba run -n tepid-py314 snakemake checkpoint_mapping  --configfile config.snakemake.example.yaml --cores 16
+mamba run -n tepid-py314 snakemake checkpoint_remap    --configfile config.snakemake.example.yaml --cores 16
+mamba run -n tepid-py314 snakemake ltr_pipeline_all    --configfile config.snakemake.example.yaml --cores 16
 
 # 或一次性全跑 LTR workflow
 mamba run -n tepid-py314 snakemake ltr_pipeline_all --configfile config.snakemake.example.yaml --cores 32

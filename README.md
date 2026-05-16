@@ -96,7 +96,7 @@ The translated LTR insertion workflow replaces the historical `mkfifo` shell dri
 snakemake ltr_pipeline_all --configfile config.snakemake.example.yaml --cores <THREAD_NUM>
 ```
 
-The workflow uses `kingfisher` to download SRA/ENA reads. Configure the LTR Bowtie2 index and BWA reference in your config, and provide or generate the bins BED such as `bins/genome_100bp.bed`; the workflow preserves the historical `per10kb` paste-output names.
+The workflow uses `kingfisher` to download SRA/ENA reads. Configure the LTR Bowtie2 index and BWA reference in your config, and provide or generate the bins BED such as `bins/genome_100bp.bed`; the workflow preserves the per-bin paste output structure, with file names following `per{bins_size}bp`.
 
 The final LTR matrix name follows the configured bin size: `final_LTR_<bins_size>bp_matrix.tsv`. For example, `bins_size: 1000` produces `final_LTR_1000bp_matrix.tsv`.
 
