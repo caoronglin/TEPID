@@ -9,6 +9,7 @@ from typing import Iterable, TextIO
 
 import pysam
 
+from tepid.validation import ValidationError, check_nonempty_file
 from tepid.workflow_io import natural_bed_sort_key
 
 
@@ -200,20 +201,28 @@ def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
 
-    if args.command == "extract-flagged-fastq":
-        write_flagged_fastq_from_bam(args.bam, args.out)
-    elif args.command == "unique-insertions":
-        write_unique_insertions_from_sam(args.sam, args.bed_out, args.summary_out)
-    elif args.command == "filter-coverage":
-        filter_coverage_counts(
-            args.input, args.output, args.min_count, args.count_column
-        )
-    elif args.command == "sort-for-paste":
-        write_paste_sorted(args.input, args.output)
-    elif args.command == "library-summary":
-        write_library_summary(args.flagstat, args.output)
-    else:
-        parser.error(f"unknown command: {args.command}")
+    try:
+        if args.command == "extract-flagged-fastq":
+            check_nonempty_file(args.bam, "BAM")
+            write_flagged_fastq_from_bam(args.bam, args.out)
+        elif args.command == "unique-insertions":
+            check_nonempty_file(args.sam, "SAM")
+            write_unique_insertions_from_sam(args.sam, args.bed_out, args.summary_out)
+        elif args.command == "filter-coverage":
+            check_nonempty_file(args.input, "coverage file")
+            filter_coverage_counts(
+                args.input, args.output, args.min_count, args.count_column
+            )
+        elif args.command == "sort-for-paste":
+            check_nonempty_file(args.input, "BED input")
+            write_paste_sorted(args.input, args.output)
+        elif args.command == "library-summary":
+            check_nonempty_file(args.flagstat, "flagstat file")
+            write_library_summary(args.flagstat, args.output)
+        else:
+            parser.error(f"unknown command: {args.command}")
+    except (ValidationError, ValueError) as exc:
+        parser.error(str(exc))
     return 0
 
 

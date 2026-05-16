@@ -93,6 +93,28 @@ def test_filter_coverage_counts_rejects_non_integer_count(tmp_path):
         ltr_pipeline.filter_coverage_counts(coverage, out, min_count=2, count_column=4)
 
 
+def test_filter_coverage_cli_reports_bad_count_column(tmp_path, capsys):
+    coverage = tmp_path / "coverage.bed"
+    coverage.write_text("chr1\t0\t100\tbad\n")
+    out = tmp_path / "out.bed"
+
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(
+            [
+                "filter-coverage",
+                "--input",
+                str(coverage),
+                "--output",
+                str(out),
+                "--count-column",
+                "4",
+            ]
+        )
+
+    assert excinfo.value.code == 2
+    assert "count column 4 is not an integer" in capsys.readouterr().err
+
+
 def test_write_paste_sorted_orders_by_genomic_coordinates(tmp_path):
     unsorted = tmp_path / "per10kb.bed"
     sorted_out = tmp_path / "per10kb-for_paste.txt"
@@ -104,6 +126,17 @@ def test_write_paste_sorted_orders_by_genomic_coordinates(tmp_path):
     assert sorted_out.read_text() == (
         "chr1\t0\t1000\t5\nchr1\t1000\t2000\t2\nchr2\t1000\t2000\t3\n"
     )
+
+
+def test_sort_for_paste_cli_rejects_missing_input(tmp_path, capsys):
+    missing = tmp_path / "missing.bed"
+    out = tmp_path / "out.bed"
+
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(["sort-for-paste", "--input", str(missing), "--output", str(out)])
+
+    assert excinfo.value.code == 2
+    assert "does not exist" in capsys.readouterr().err
 
 
 def test_write_library_summary_extracts_flagstat_totals(tmp_path):
