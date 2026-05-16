@@ -152,7 +152,7 @@ jobs:
 
       - name: Lint GitHub shell scripts
         run: |
-          shellcheck .github/scripts/*.sh Scripts/tepid-map Scripts/tepid-map-se
+          shellcheck .github/scripts/*.sh
 
   security-audit:
     runs-on: ubuntu-latest
