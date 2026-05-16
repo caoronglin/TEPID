@@ -4,6 +4,7 @@ import runpy
 import re
 import subprocess
 import sys
+import tomllib
 
 import pytest
 
@@ -23,6 +24,7 @@ SETUP_CFG = PROJECT_ROOT / "setup.cfg"
 MANIFEST_IN = PROJECT_ROOT / "MANIFEST.in"
 VERSIONEER_PY = PROJECT_ROOT / "versioneer.py"
 TEPID_VERSION_PY = PROJECT_ROOT / "tepid" / "_version.py"
+GITATTRIBUTES = PROJECT_ROOT / ".gitattributes"
 CI_WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "ci.yml"
 RELEASE_WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "release.yml"
 ENVIRONMENT_YAML = PROJECT_ROOT / "environment.yml"
@@ -44,6 +46,7 @@ def test_project_metadata_targets_python_314():
         MANIFEST_IN,
         VERSIONEER_PY,
         TEPID_VERSION_PY,
+        GITATTRIBUTES,
         PY312_CONSTRAINTS,
     )
     for legacy_file in legacy_build_files:
@@ -117,6 +120,14 @@ def test_project_metadata_targets_python_314():
                     f"{workflow_name} must build with pinned hatchling via "
                     f"--no-isolation: {line.strip()}"
                 )
+
+
+def test_package_import_exposes_pyproject_version():
+    import tepid
+
+    metadata = tomllib.loads(PYPROJECT.read_text())
+
+    assert tepid.__version__ == metadata["project"]["version"]
 
 
 def test_tepid_discover_dispatches_to_pe(monkeypatch):

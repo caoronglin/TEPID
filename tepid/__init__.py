@@ -1,4 +1,2 @@
-
-from ._version import get_versions
-__version__ = get_versions()['version']
-del get_versions
+__version__ = "0.8.0"
+__author__ = "rlcao <caoronglin@nwafu.edu.cn>, Tim Stuart"
