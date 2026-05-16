@@ -89,11 +89,13 @@ python -m compileall tepid Scripts tests
 python -m pytest tests -q
 ```
 
-If you are testing shell entrypoints, run ShellCheck as an optional extra when it is installed:
+If you are testing shell scripts, run ShellCheck as an optional extra when it is installed:
 
 ```bash
-shellcheck .github/scripts/*.sh Scripts/tepid-map Scripts/tepid-map-se
+shellcheck .github/scripts/*.sh
 ```
+
+`Scripts/tepid-map` and `Scripts/tepid-map-se` are Python wrappers now. They are covered by the Python CLI tests rather than ShellCheck.
 
 *If the tests pass without errors, proceed to the [Mapping Guide](02-Mapping.md) to start analyzing your data.*
 
