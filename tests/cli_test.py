@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 import runpy
+import re
 import subprocess
 import sys
 
@@ -18,10 +19,16 @@ TEPID_MAP_PY = PROJECT_ROOT / "Scripts" / "tepid-map"
 TEPID_MAP_SE_PY = PROJECT_ROOT / "Scripts" / "tepid-map-se"
 PYPROJECT = PROJECT_ROOT / "pyproject.toml"
 SETUP_PY = PROJECT_ROOT / "setup.py"
+SETUP_CFG = PROJECT_ROOT / "setup.cfg"
+MANIFEST_IN = PROJECT_ROOT / "MANIFEST.in"
+VERSIONEER_PY = PROJECT_ROOT / "versioneer.py"
+TEPID_VERSION_PY = PROJECT_ROOT / "tepid" / "_version.py"
 CI_WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "ci.yml"
 RELEASE_WORKFLOW = PROJECT_ROOT / ".github" / "workflows" / "release.yml"
 ENVIRONMENT_YAML = PROJECT_ROOT / "environment.yml"
 EXAMPLE_CONFIG = PROJECT_ROOT / "config.snakemake.example.yaml"
+REQUIREMENTS_TXT = PROJECT_ROOT / "requirements.txt"
+PY312_CONSTRAINTS = PROJECT_ROOT / "constraints" / "py312.txt"
 PY314_CONSTRAINTS = PROJECT_ROOT / "constraints" / "py314.txt"
 
 
@@ -31,12 +38,25 @@ def test_project_metadata_targets_python_314():
     assert 'Programming Language :: Python :: 3.14' in metadata
     assert 'Programming Language :: Python :: 3.12' not in metadata
 
-    assert not SETUP_PY.exists(), "legacy setup.py must not shadow pyproject metadata"
+    legacy_build_files = (
+        SETUP_PY,
+        SETUP_CFG,
+        MANIFEST_IN,
+        VERSIONEER_PY,
+        TEPID_VERSION_PY,
+        PY312_CONSTRAINTS,
+    )
+    for legacy_file in legacy_build_files:
+        assert not legacy_file.exists(), (
+            f"legacy build/runtime file must not remain: "
+            f"{legacy_file.relative_to(PROJECT_ROOT)}"
+        )
 
     ci_text = CI_WORKFLOW.read_text()
     release_text = RELEASE_WORKFLOW.read_text()
     environment_text = ENVIRONMENT_YAML.read_text()
     example_config = EXAMPLE_CONFIG.read_text()
+    requirements = REQUIREMENTS_TXT.read_text()
     constraints = PY314_CONSTRAINTS.read_text()
 
     assert 'python-version: "3.14"' in ci_text
@@ -56,31 +76,46 @@ def test_project_metadata_targets_python_314():
     assert "tepid-py314" in example_config
     assert "tepid-py312" not in example_config
 
+    assert "# Runtime dependencies mirrored from pyproject.toml." in requirements
+    assert "setup.py" not in requirements
+    assert "<2.1" not in requirements
+
     assert "numpy==2.4.4" in constraints
     assert "pybedtools==0.12.0" in constraints
     assert "pysam==0.23.3" in constraints
     assert "pytest==9.0.3" in constraints
     assert "snakemake==9.21.0" in constraints
     assert "build==1.5.0" in constraints
+    assert re.search(r"^hatchling==\S+", constraints, re.MULTILINE)
     assert "twine==6.2.0" in constraints
     assert "pip-audit==2.10.0" in constraints
 
-    assert 'python -m pip install build -c constraints/py314.txt' in ci_text
+    assert 'python -m pip install build hatchling -c constraints/py314.txt' in ci_text
     assert 'python -m pip install pip-audit -c constraints/py314.txt' in ci_text
     assert 'python -m pip install snakemake -c constraints/py314.txt' in ci_text
-    assert 'python -m pip install build -c constraints/py314.txt' in release_text
+    assert 'python -m pip install build hatchling -c constraints/py314.txt' in release_text
     assert 'python -m pip install twine -c constraints/py314.txt' in release_text
 
     for workflow_text, workflow_name in (
         (ci_text, "ci.yml"),
         (release_text, "release.yml"),
     ):
-        for package in ("build", "twine", "pip-audit", "snakemake"):
-            install_command = f"python -m pip install {package}"
-            if install_command in workflow_text:
-                constrained_command = f"{install_command} -c constraints/py314.txt"
-                assert constrained_command in workflow_text, (
-                    f"{workflow_name} must install {package} with py314 constraints"
+        for line in workflow_text.splitlines():
+            if "python -m pip install" not in line:
+                continue
+            for package in ("build", "twine", "pip-audit", "snakemake", "hatchling"):
+                package_pattern = rf"(^|\s){re.escape(package)}($|\s)"
+                if re.search(package_pattern, line):
+                    assert "-c constraints/py314.txt" in line, (
+                        f"{workflow_name} must install {package} with py314 "
+                        f"constraints: {line.strip()}"
+                    )
+
+        for line in workflow_text.splitlines():
+            if "python -m build" in line and "python -m pip install" not in line:
+                assert "--no-isolation" in line, (
+                    f"{workflow_name} must build with pinned hatchling via "
+                    f"--no-isolation: {line.strip()}"
                 )
 
 
