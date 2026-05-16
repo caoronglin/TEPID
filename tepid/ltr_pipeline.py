@@ -204,9 +204,9 @@ def build_parser() -> argparse.ArgumentParser:
     library.add_argument("--output", required=True)
 
     preflight = subcommands.add_parser("preflight")
-    preflight.add_argument("--fastq", action="append", default=[])
-    preflight.add_argument("--bins-bed")
-    preflight.add_argument("--te-bed")
+    preflight.add_argument("--fastq", action="append", required=True)
+    preflight.add_argument("--bins-bed", required=True)
+    preflight.add_argument("--te-bed", required=True)
 
     return parser
 

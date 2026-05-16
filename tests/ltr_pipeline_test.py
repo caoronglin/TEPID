@@ -164,6 +164,14 @@ def test_preflight_rejects_bad_te_annotation(tmp_path, capsys):
     assert "expected 7 tab-separated columns" in capsys.readouterr().err
 
 
+def test_preflight_requires_core_inputs(capsys):
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(["preflight"])
+
+    assert excinfo.value.code == 2
+    assert "--fastq" in capsys.readouterr().err
+
+
 def test_write_paste_sorted_orders_by_genomic_coordinates(tmp_path):
     unsorted = tmp_path / "per10kb.bed"
     sorted_out = tmp_path / "per10kb-for_paste.txt"
