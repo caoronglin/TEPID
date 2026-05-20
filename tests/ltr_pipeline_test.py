@@ -164,6 +164,104 @@ def test_preflight_rejects_bad_te_annotation(tmp_path, capsys):
     assert "expected 7 tab-separated columns" in capsys.readouterr().err
 
 
+def test_preflight_rejects_empty_samples_file(tmp_path, capsys):
+    samples = tmp_path / "samples.txt"
+    bins = tmp_path / "bins.bed"
+    te = tmp_path / "te.bed"
+    samples.write_text("\n")
+    bins.write_text("chr1\t0\t1000\n")
+    te.write_text("chr1\t1\t10\tTE1\t.\t+\tfam\n")
+
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(
+            [
+                "preflight",
+                "--samples",
+                str(samples),
+                "--bins-bed",
+                str(bins),
+                "--te-bed",
+                str(te),
+            ]
+        )
+
+    assert excinfo.value.code == 2
+    assert "samples file contains no samples" in capsys.readouterr().err
+
+
+def test_preflight_rejects_missing_samples_file(tmp_path, capsys):
+    samples = tmp_path / "missing-samples.txt"
+    bins = tmp_path / "bins.bed"
+    te = tmp_path / "te.bed"
+    bins.write_text("chr1\t0\t1000\n")
+    te.write_text("chr1\t1\t10\tTE1\t.\t+\tfam\n")
+
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(
+            [
+                "preflight",
+                "--samples",
+                str(samples),
+                "--bins-bed",
+                str(bins),
+                "--te-bed",
+                str(te),
+            ]
+        )
+
+    assert excinfo.value.code == 2
+    assert "samples file" in capsys.readouterr().err
+
+
+def test_preflight_requires_samples_or_fastq_when_core_files_present(tmp_path, capsys):
+    bins = tmp_path / "bins.bed"
+    te = tmp_path / "te.bed"
+    bins.write_text("chr1\t0\t1000\n")
+    te.write_text("chr1\t1\t10\tTE1\t.\t+\tfam\n")
+
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(
+            [
+                "preflight",
+                "--bins-bed",
+                str(bins),
+                "--te-bed",
+                str(te),
+            ]
+        )
+
+    assert excinfo.value.code == 2
+    assert "either --samples or --fastq is required" in capsys.readouterr().err
+
+
+def test_preflight_validates_fastq_even_with_samples(tmp_path, capsys):
+    samples = tmp_path / "samples.txt"
+    missing_fastq = tmp_path / "missing.fq"
+    bins = tmp_path / "bins.bed"
+    te = tmp_path / "te.bed"
+    samples.write_text("sampleA\n")
+    bins.write_text("chr1\t0\t1000\n")
+    te.write_text("chr1\t1\t10\tTE1\t.\t+\tfam\n")
+
+    with pytest.raises(SystemExit) as excinfo:
+        ltr_pipeline.main(
+            [
+                "preflight",
+                "--samples",
+                str(samples),
+                "--fastq",
+                str(missing_fastq),
+                "--bins-bed",
+                str(bins),
+                "--te-bed",
+                str(te),
+            ]
+        )
+
+    assert excinfo.value.code == 2
+    assert "FASTQ" in capsys.readouterr().err
+
+
 def test_preflight_requires_core_inputs(capsys):
     with pytest.raises(SystemExit) as excinfo:
         ltr_pipeline.main(["preflight"])

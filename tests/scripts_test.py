@@ -356,6 +356,32 @@ def test_genotype_filters_all_ambiguous_opposite_accessions(tmp_path):
     )
 
 
+def test_genotype_module_import_is_side_effect_free():
+    import tepid.cohort.genotype as genotype
+
+    assert hasattr(genotype, "main")
+    assert hasattr(genotype, "genotype")
+
+
+def test_flip_deletions_module_import_is_side_effect_free():
+    import tepid.cohort.flip_deletions as flip_deletions
+
+    assert hasattr(flip_deletions, "main")
+    assert hasattr(flip_deletions, "filter_del")
+
+
+def test_merge_insertions_module_import_is_side_effect_free():
+    import tepid.cohort.merge_insertions as merge_insertions
+
+    assert hasattr(merge_insertions, "main")
+
+
+def test_merge_deletions_module_import_is_side_effect_free():
+    import tepid.cohort.merge_deletions as merge_deletions
+
+    assert hasattr(merge_deletions, "main")
+
+
 def test_tepid_map_recursive_handles_spaces_in_fastq_names(tmp_path):
     sample_dir = tmp_path / "sample run"
     sample_dir.mkdir()

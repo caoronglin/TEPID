@@ -25,6 +25,17 @@ def _expand_mask(mask: str) -> str:
     return ",".join(masks)
 
 
+def _reject_unimplemented_statistical_mode(parser: ArgumentParser, enabled: bool) -> bool:
+    if not enabled:
+        return False
+    parser.error(
+        "--statistical is not implemented in this Python 3.14 modernization "
+        "release; remove the flag or implement the statistical model with "
+        "golden-output tests before using it."
+    )
+    return True
+
+
 def discover_main(argv: list[str] | None = None) -> int:
     parser = ArgumentParser(
         description="TEPID -- transposable element polymorphism identification"
@@ -109,6 +120,7 @@ def discover_main(argv: list[str] | None = None) -> int:
         default=0.01,
     )
     options = parser.parse_args(argv)
+    _reject_unimplemented_statistical_mode(parser, options.statistical)
 
     options.mask = _expand_mask(options.mask)
     options.prefix = _random_prefix()
@@ -176,6 +188,7 @@ def refine_main(argv: list[str] | None = None) -> int:
         default=0.01,
     )
     options = parser.parse_args(argv)
+    _reject_unimplemented_statistical_mode(parser, options.statistical)
 
     options.prefix = _random_prefix()
 

@@ -49,3 +49,13 @@ def test_check_name_sorted_contract_rewrites_same_path(tmp_path):
     assert source.exists()
     with pysam.AlignmentFile(str(source), "rb") as bam:
         assert bam.header["HD"]["SO"] == "queryname"
+
+
+def test_bam_module_exposes_legacy_preparation_functions():
+    from tepid import bam
+
+    assert hasattr(bam, "check_bam")
+    assert hasattr(bam, "check_name_sorted")
+    assert hasattr(bam, "calc_mean")
+    assert hasattr(bam, "calc_cov")
+    assert hasattr(bam, "calc_read_length")

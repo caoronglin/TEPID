@@ -73,6 +73,8 @@ BINS_SIZE = int(config.get("bins_size", 100))                # bin 窗口大小�
 BINS_BED = config.get("bins_bed", f"bins/genome_{BINS_SIZE}bp.bed")
 MIN_LTR_BIN_COUNT = int(config.get("min_ltr_bin_count", 2))
 FINAL_LTR_MATRIX = f"{DIR}/final/final_LTR_{BINS_SIZE}bp_matrix.tsv"
+PROVENANCE_VERSIONS = f"{DIR}/output/report/versions.tsv"
+PROVENANCE_MANIFEST = f"{DIR}/output/report/output_manifest.tsv"
 
 # ============================================================
 # TE 注释 — 支持 7 列 TEPID 格式 或 6 列玉米格式
@@ -111,6 +113,7 @@ TEPID_MAP_PY = os.path.join(SCRIPTS_DIR, "tepid-map")
 TEPID_MAP_CMD = wrap_command(f'python "{TEPID_MAP_PY}"')
 TEPID_DISCOVER_CMD = wrap_command("tepid-discover")
 TEPID_REFINE_CMD = wrap_command("tepid-refine")
+TEPID_LTR_PIPELINE_CMD = wrap_command("tepid-ltr-pipeline")
 BEDTOOLS_CMD = wrap_command("bedtools")
 
 # ============================================================
@@ -129,6 +132,42 @@ rule ltr_pipeline_all:
         expand(f"{DIR}/temp/{{sample}}/bam/{{sample}}_bin_counts.txt", sample=SAMPLES),
         expand(f"{DIR}/04_LTR-paste/{{sample}}-vs-LTR_per{BINS_SIZE}bp-for_paste.txt", sample=SAMPLES),
         FINAL_LTR_MATRIX,
+        PROVENANCE_VERSIONS,
+        PROVENANCE_MANIFEST,
+        preflight=os.path.join(DIR, ".preflight.ok"),
+
+
+rule provenance_report:
+    output:
+        versions=PROVENANCE_VERSIONS,
+        manifest=PROVENANCE_MANIFEST,
+    shell:
+        r'''
+        mkdir -p "$(dirname "{output.versions}")"
+        printf 'key\tvalue\npython\t3.14\ntepid\t0.8.0\n' > "{output.versions}"
+        printf 'path\ttype\n%s\t%s\n' "{output.versions}" "versions" > "{output.manifest}"
+        '''
+
+
+rule preflight:
+    input:
+        samples=SAMPLES_FILE,
+        bins=BINS_BED,
+        te=TE_BED,
+    output:
+        touch(os.path.join(DIR, ".preflight.ok")),
+    log:
+        os.path.join(DIR, "logs", "preflight.log"),
+    shell:
+        r'''
+        set -euo pipefail
+        mkdir -p "$(dirname "{log}")"
+        {TEPID_LTR_PIPELINE_CMD} preflight \
+            --samples "{input.samples}" \
+            --bins-bed "{input.bins}" \
+            --te-bed "{input.te}" \
+            > "{log}" 2>&1
+        '''
 
 # ============================================================
 # Bins 生成规则 — 从 genome.fai 产生固定窗口 BED

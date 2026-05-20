@@ -39,6 +39,8 @@ Repository = "https://github.com/caoronglin/TEPID"
 tepid-discover = "tepid.cli:discover_main"
 tepid-refine = "tepid.cli:refine_main"
 tepid-ltr-pipeline = "tepid.ltr_pipeline:main"
+tepid-map = "tepid.mapping:paired_end_main"
+tepid-map-se = "tepid.mapping:single_end_main"
 
 [tool.hatch.build.targets.wheel]
 packages = ["tepid"]

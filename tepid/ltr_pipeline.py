@@ -204,7 +204,8 @@ def build_parser() -> argparse.ArgumentParser:
     library.add_argument("--output", required=True)
 
     preflight = subcommands.add_parser("preflight")
-    preflight.add_argument("--fastq", action="append", required=True)
+    preflight.add_argument("--fastq", action="append")
+    preflight.add_argument("--samples")
     preflight.add_argument("--bins-bed", required=True)
     preflight.add_argument("--te-bed", required=True)
 
@@ -234,8 +235,16 @@ def main(argv: list[str] | None = None) -> int:
             check_nonempty_file(args.flagstat, "flagstat file")
             write_library_summary(args.flagstat, args.output)
         elif args.command == "preflight":
-            for fastq in args.fastq:
-                check_nonempty_file(fastq, "FASTQ")
+            if not args.samples and not args.fastq:
+                parser.error("either --samples or --fastq is required")
+            if args.samples:
+                check_nonempty_file(args.samples, "samples file")
+                samples = read_samples(args.samples)
+                if not samples:
+                    parser.error("samples file contains no samples")
+            if args.fastq:
+                for fastq in args.fastq:
+                    check_nonempty_file(fastq, "FASTQ")
             if args.bins_bed:
                 check_nonempty_file(args.bins_bed, "bin BED")
             if args.te_bed:

@@ -10,6 +10,50 @@ permissions:
   contents: read
 
 jobs:
+  conda-solve:
+    runs-on: ubuntu-latest
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Miniforge with mamba
+        uses: conda-incubator/setup-miniconda@v3
+        with:
+          miniforge-version: latest
+          activate-environment: base
+          use-mamba: true
+
+      - name: Solve environment from environment.yml
+        shell: bash -l {0}
+        run: |
+          mamba --version
+          mamba env create -f environment.yml
+
+      - name: Install TEPID into tepid-py314
+        shell: bash -l {0}
+        run: |
+          mamba run -n tepid-py314 python --version
+          mamba run -n tepid-py314 python -m pip install -e '.[dev]' -c constraints/py314.txt
+
+      - name: Validate imports
+        shell: bash -l {0}
+        run: |
+          mamba run -n tepid-py314 python -c "import sys; assert sys.version_info[:2] == (3, 14)"
+          mamba run -n tepid-py314 python -c "import numpy, pybedtools, pysam, tepid"
+
+      - name: Validate CLI help commands
+        shell: bash -l {0}
+        run: |
+          mamba run -n tepid-py314 tepid-discover --help
+          mamba run -n tepid-py314 tepid-refine --help
+          mamba run -n tepid-py314 tepid-map -h
+          mamba run -n tepid-py314 tepid-map-se -h
+          mamba run -n tepid-py314 tepid-ltr-pipeline --help
+
   test-editable:
     runs-on: ubuntu-latest
     strategy:
@@ -55,7 +99,7 @@ jobs:
           path: pytest-report-${{ matrix.python-version }}.xml
           if-no-files-found: ignore
 
-  test-wheel:
+  wheel-smoke:
     runs-on: ubuntu-latest
 
     steps:
@@ -78,25 +122,31 @@ jobs:
           python -m pip install build hatchling -c constraints/py314.txt
           python -m build --no-isolation
 
-      - name: Install wheel artifact
+      - name: Clean wheel install smoke
         run: |
-          python -m pip install dist/*.whl -c constraints/py314.txt
-          python -m pip check
-
-      - name: Smoke test installed wheel
-        run: |
+          python -m venv "$RUNNER_TEMP/wheel-venv"
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/wheel-venv/bin/python" -m pip install dist/*.whl
+          export PATH="$RUNNER_TEMP/wheel-venv/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/wheel-smoke"
+          cd "$RUNNER_TEMP/wheel-smoke"
           python -c "import tepid; print(tepid.__version__)"
-          bash .github/scripts/smoke-discover-refine.sh --check-cli-help --artifact-dir "$RUNNER_TEMP/smoke-wheel"
+          tepid-discover --help
+          tepid-refine --help
+          tepid-map -h
+          tepid-map-se -h
+          tepid-ltr-pipeline --help
+          python -m pip check
 
       - name: Upload wheel smoke outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-wheel
-          path: ${{ runner.temp }}/smoke-wheel/
+          name: wheel-smoke
+          path: ${{ runner.temp }}/wheel-smoke/
           if-no-files-found: ignore
 
-  test-sdist:
+  sdist-smoke:
     runs-on: ubuntu-latest
 
     steps:
@@ -119,23 +169,28 @@ jobs:
           python -m pip install build hatchling -c constraints/py314.txt
           python -m build --no-isolation
 
-      - name: Install sdist artifact
+      - name: Clean sdist install smoke
         run: |
-          python -m pip install -r constraints/py314.txt
-          python -m pip install dist/*.tar.gz --no-deps
-          python -m pip check
-
-      - name: Smoke test installed sdist
-        run: |
+          python -m venv "$RUNNER_TEMP/sdist-venv"
+          "$RUNNER_TEMP/sdist-venv/bin/python" -m pip install --upgrade pip
+          "$RUNNER_TEMP/sdist-venv/bin/python" -m pip install dist/*.tar.gz
+          export PATH="$RUNNER_TEMP/sdist-venv/bin:$PATH"
+          mkdir -p "$RUNNER_TEMP/sdist-smoke"
+          cd "$RUNNER_TEMP/sdist-smoke"
           python -c "import tepid; print(tepid.__version__)"
-          bash .github/scripts/smoke-discover-refine.sh --check-cli-help --artifact-dir "$RUNNER_TEMP/smoke-sdist"
+          tepid-discover --help
+          tepid-refine --help
+          tepid-map -h
+          tepid-map-se -h
+          tepid-ltr-pipeline --help
+          python -m pip check
 
       - name: Upload sdist smoke outputs
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: smoke-sdist
-          path: ${{ runner.temp }}/smoke-sdist/
+          name: sdist-smoke
+          path: ${{ runner.temp }}/sdist-smoke/
           if-no-files-found: ignore
 
   shellcheck:

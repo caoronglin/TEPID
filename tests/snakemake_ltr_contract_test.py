@@ -70,10 +70,30 @@ def test_snakefile_has_thread_config_for_core_allocation():
     assert "THREADS_COMPRESS" in snakefile
 
 
+def test_snakefile_mentions_provenance_report_outputs():
+    snakefile = SNAKEFILE.read_text()
+
+    assert "output/report" in snakefile
+    assert "versions.tsv" in snakefile
+    assert "output_manifest.tsv" in snakefile
+
+
 def test_snakefile_has_make_bins_rule():
     snakefile = SNAKEFILE.read_text()
     assert "rule make_bins" in snakefile
     assert "makewindows" in snakefile
+
+
+def test_snakefile_declares_preflight_rule():
+    snakefile = SNAKEFILE.read_text()
+
+    assert "rule preflight" in snakefile
+    assert ".preflight.ok" in snakefile
+    assert "tepid-ltr-pipeline" in snakefile
+    assert "preflight" in snakefile
+    assert "--samples" in snakefile
+    assert "--bins-bed" in snakefile
+    assert "--te-bed" in snakefile
 
 
 def test_snakefile_uses_scripts_tepid_map_entrypoint():

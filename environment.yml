@@ -4,21 +4,23 @@ channels:
   - bioconda
   - defaults
 dependencies:
-  - python=3.14
+  - python=3.14.*=*_cp314
   - pip
   - bedtools
   - bowtie2
   - bwa
   - numpy=2.4.4
   - pandas
-  - pybedtools=0.12.0
-  - pysam=0.23.3
   - pytest=9.0.3
   - samblaster
   - samtools
-  - snakemake=9.21.0
   - sra-tools
   - kingfisher
   - yaha
+  - xz
   - zlib
   - gxx_linux-64
+  - pip:
+      - pybedtools==0.12.0
+      - pysam==0.23.3
+      - snakemake==9.21.0

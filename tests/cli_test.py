@@ -74,7 +74,7 @@ def test_project_metadata_targets_python_314():
 
     assert "name: tepid-py314" in environment_text
     assert "python=3.14" in environment_text
-    assert "snakemake=9.21.0" in environment_text
+    assert "snakemake==9.21.0" in environment_text
 
     assert "tepid-py314" in example_config
     assert "tepid-py312" not in example_config
@@ -120,6 +120,56 @@ def test_project_metadata_targets_python_314():
                     f"{workflow_name} must build with pinned hatchling via "
                     f"--no-isolation: {line.strip()}"
                 )
+
+
+def test_ci_runs_clean_wheel_and_sdist_cli_smoke_outside_checkout():
+    ci_text = CI_WORKFLOW.read_text()
+
+    assert "wheel-smoke" in ci_text
+    assert "sdist-smoke" in ci_text
+    assert "RUNNER_TEMP" in ci_text
+    assert "tepid-map -h" in ci_text
+    assert "tepid-map-se -h" in ci_text
+    assert "tepid-ltr-pipeline --help" in ci_text
+    assert "pip check" in ci_text
+
+
+def test_ci_validates_mamba_environment_solve():
+    ci_text = CI_WORKFLOW.read_text()
+
+    assert "conda-solve" in ci_text
+    assert "mamba env create -f environment.yml" in ci_text
+    assert "tepid-py314" in ci_text
+
+
+def test_release_workflow_checks_tag_version_consistency():
+    release_text = RELEASE_WORKFLOW.read_text()
+
+    assert "Check tag matches package version" in release_text
+    assert "pyproject.toml" in release_text
+    assert "tepid.__version__" in release_text
+    assert "GITHUB_REF_NAME" in release_text
+
+
+def test_current_docs_do_not_advertise_py312_workflows():
+    current_docs = {
+        "README.md": PROJECT_ROOT / "README.md",
+        "QUICKSTART.md": PROJECT_ROOT / "QUICKSTART.md",
+        "docs/01-Installation.md": PROJECT_ROOT / "docs" / "01-Installation.md",
+        "CONTRIBUTING.md": PROJECT_ROOT / "CONTRIBUTING.md",
+        "AGENTS.md": PROJECT_ROOT / "AGENTS.md",
+    }
+    forbidden = (
+        "tepid-py312",
+        "constraints/py312.txt",
+        "Python 3.12",
+        "python=3.12",
+        ">=3.12",
+    )
+    for label, path in current_docs.items():
+        text = path.read_text()
+        for token in forbidden:
+            assert token not in text, f"{label} still advertises current {token} workflow"
 
 
 def test_package_import_exposes_pyproject_version():
@@ -211,6 +261,72 @@ def test_tepid_discover_dispatches_to_se_and_expands_mask(tmp_path, monkeypatch)
     assert called["mask"] == "chrM,chrC,chrPt"
 
 
+def test_tepid_discover_rejects_unimplemented_statistical_mode(monkeypatch):
+    from tepid import cli
+
+    called = {"invoked": False}
+
+    def fake_pe(options):
+        called["invoked"] = True
+
+    monkeypatch.setattr(tepid, "discover_pe", fake_pe)
+
+    with pytest.raises(SystemExit) as exc:
+        cli.discover_main(
+            [
+                "-n",
+                "sample",
+                "-c",
+                "conc.bam",
+                "-s",
+                "split.bam",
+                "-t",
+                str(ANNOTATION),
+                "--statistical",
+            ]
+        )
+
+    assert exc.value.code == 2
+    assert called["invoked"] is False
+
+
+def test_tepid_refine_rejects_unimplemented_statistical_mode(tmp_path, monkeypatch):
+    from tepid import cli
+
+    called = {"invoked": False}
+    insertions = tmp_path / "insertions.bed"
+    samples = tmp_path / "all_samples.txt"
+    insertions.write_text("chr1\t1\t2\n")
+    samples.write_text("sample\n")
+
+    def fake_refine(options):
+        called["invoked"] = True
+
+    monkeypatch.setattr(tepid, "refine", fake_refine)
+
+    with pytest.raises(SystemExit) as exc:
+        cli.refine_main(
+            [
+                "-i",
+                str(insertions),
+                "-t",
+                str(ANNOTATION),
+                "-n",
+                "sample",
+                "-c",
+                "conc.bam",
+                "-s",
+                "split.bam",
+                "-a",
+                str(samples),
+                "--statistical",
+            ]
+        )
+
+    assert exc.value.code == 2
+    assert called["invoked"] is False
+
+
 def test_tepid_refine_requires_input_file(tmp_path):
     result = subprocess.run(
         [
@@ -297,12 +413,14 @@ def test_pyproject_declares_ltr_pipeline_script():
 
 
 def test_pyproject_declares_console_scripts_for_core_entrypoints():
-    pyproject_text = PYPROJECT.read_text()
+    metadata = tomllib.loads(PYPROJECT.read_text())
+    scripts = metadata["project"]["scripts"]
 
-    assert "tepid-discover" in pyproject_text
-    assert "tepid-refine" in pyproject_text
-    assert "tepid-ltr-pipeline" in pyproject_text
-    assert "[project.scripts]" in pyproject_text
+    assert scripts["tepid-discover"] == "tepid.cli:discover_main"
+    assert scripts["tepid-refine"] == "tepid.cli:refine_main"
+    assert scripts["tepid-ltr-pipeline"] == "tepid.ltr_pipeline:main"
+    assert scripts["tepid-map"] == "tepid.mapping:paired_end_main"
+    assert scripts["tepid-map-se"] == "tepid.mapping:single_end_main"
 
 
 def test_console_entrypoint_module_exists_and_exports_main_functions():

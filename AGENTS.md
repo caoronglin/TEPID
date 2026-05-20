@@ -6,12 +6,12 @@
 - Population merge/genotype helpers are standalone Python scripts in `Scripts/*.py`; do not treat `.agents/skills/` as project runtime code.
 
 ## Python And Dependencies
-- Current supported Python matrix is `>=3.12`, with CI validating Python `3.12`.
-- Main Python deps are pinned through `constraints/py312.txt`; install with `python -m pip install -e '.[dev]' -c constraints/py312.txt` for local setup.
-- `environment.yml` creates `tepid-py312` with `bedtools`, `bowtie2`, `bwa`, `samtools`, `samblaster`, `sra-tools`, `snakemake`, `yaha`, and `gxx_linux-64`.
+- Current supported Python matrix is `>=3.14`, with CI validating Python `3.14`.
+- Main Python deps are pinned through `constraints/py314.txt`; install with `python -m pip install -e '.[dev]' -c constraints/py314.txt` for local setup.
+- `environment.yml` creates `tepid-py314` with `bedtools`, `bowtie2`, `bwa`, `samtools`, `samblaster`, `sra-tools`, `snakemake`, `yaha`, and `gxx_linux-64`.
 
 ## Commands
-- Reproducible setup: `mamba env create -f environment.yml && mamba run -n tepid-py312 python -m pip install -e '.[dev]' -c constraints/py312.txt`.
+- Reproducible setup: `mamba env create -f environment.yml && mamba run -n tepid-py314 python -m pip install -e '.[dev]' -c constraints/py314.txt`.
 - Full Python verification: `python -m compileall tepid Scripts tests && python -m pytest tests -q`.
 - Focused CLI tests: `python -m pytest tests/cli_test.py -q`.
 - Smoke script after installing commands on `PATH`: `bash .github/scripts/smoke-discover-refine.sh --check-cli-help --artifact-dir .artifacts/smoke-local`.
@@ -30,7 +30,7 @@
 - The `ltr_pipeline_all` rules translate the pasted FIFO shell driver; keep its tool paths configurable in `config.snakemake.example.yaml` and keep coverage bins at 1kb unless the user asks otherwise.
 
 ## Rewrite Guidance
-- For the requested full Python modernization, use Python 3.12+ as the support floor and keep setup, constraints, CI, docs, and environment files in sync.
+- For the requested full Python modernization, use Python 3.14 as the support floor and keep setup, constraints, CI, docs, and environment files in sync.
 - Translate the pasted `mkfifo` pipeline into parameterized Python/Snakemake steps: SRA to FASTQ, bowtie2 to LTR BAM, flag-filtered FASTQ extraction, BWA remap, unique insertion BED, bedtools coverage, library stats, and organized outputs.
 - Replace FIFO token concurrency with Snakemake resources/threads or Python `concurrent.futures`; keep external tool paths configurable.
 - Before broad behavior changes, use the relevant OpenCode skills for brainstorming, writing plans, TDD, systematic debugging, and verification.

@@ -36,6 +36,23 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y bedtools g++
 
+      - name: Check tag matches package version
+        run: |
+          python - <<'PY'
+          import os
+          import tomllib
+          import tepid
+
+          with open('pyproject.toml', 'rb') as handle:
+              version = tomllib.load(handle)['project']['version']
+          tag = os.environ['GITHUB_REF_NAME']
+          expected = f'v{version}'
+          if tag != expected:
+              raise SystemExit(f'tag {tag} does not match package version {expected}')
+          if tepid.__version__ != version:
+              raise SystemExit(f'tepid.__version__ {tepid.__version__} does not match pyproject {version}')
+          PY
+
       - name: Build artifacts
         run: |
           python -m pip install --upgrade pip
